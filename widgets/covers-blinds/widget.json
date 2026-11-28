@@ -1,0 +1,41 @@
+{
+  "id": "covers-blinds",
+  "version": "1.0.0",
+  "displayName": "Covers & Blinds Tile",
+  "author": "Reeve",
+  "description": "Group cover control: a live position bar, open / stop / close buttons and a position slider for every bound cover.",
+  "category": "device-controls",
+  "entry": "widget.js",
+  "configSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+      "defaultPosition": {
+        "type": "number",
+        "title": "Default slider position",
+        "description": "Position (0-100%) the slider starts at before a live value arrives.",
+        "default": 50
+      }
+    }
+  },
+  "dataBindings": [
+    {
+      "name": "covers",
+      "type": "DeviceList",
+      "required": true,
+      "capability": "cover.position"
+    }
+  ],
+  "capabilities": [
+    "realtime",
+    "action-execute"
+  ],
+  "minBackendVersion": "1.0.0",
+  "tags": [
+    "covers",
+    "blinds",
+    "shades",
+    "position",
+    "open-close"
+  ]
+}

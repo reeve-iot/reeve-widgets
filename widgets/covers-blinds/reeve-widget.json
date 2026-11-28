@@ -1,0 +1,19 @@
+{
+  "id": "covers-blinds",
+  "name": "Covers & Blinds Tile",
+  "version": "1.0.0",
+  "manifestFile": "widget.json",
+  "bundleFiles": [
+    "widget.js"
+  ],
+  "checksum": "sha256:d52118892b4e04be1195b1751f4263f5caac0afbcf8d004ac21d1901bd306363",
+  "tags": [
+    "covers",
+    "blinds",
+    "shades",
+    "position",
+    "open-close"
+  ],
+  "author": "Reeve",
+  "description": "Group cover control: a live position bar, open / stop / close buttons and a position slider for every bound cover."
+}

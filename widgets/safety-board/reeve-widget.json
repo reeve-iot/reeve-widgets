@@ -1,0 +1,23 @@
+{
+  "id": "safety-board",
+  "name": "Home Safety Board",
+  "version": "1.0.0",
+  "manifestFile": "widget.json",
+  "bundleFiles": [
+    "widget.js"
+  ],
+  "checksum": "sha256:59e300fc6f3b19b68e707be4903b5f1b7df5504db6cffe7f779fbf0208792ffa",
+  "tags": [
+    "security",
+    "alarm",
+    "lock",
+    "smoke",
+    "co2",
+    "leak",
+    "presence",
+    "safety",
+    "dashboard"
+  ],
+  "author": "Reeve",
+  "description": "Safety overview for the home: the alarm panel with arm and disarm, and door lock, contact, presence, smoke, CO, gas, leak and CO2 tiles that combine every bound sensor device."
+}

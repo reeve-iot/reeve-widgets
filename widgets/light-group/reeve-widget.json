@@ -1,0 +1,19 @@
+{
+  "id": "light-group",
+  "name": "Room Light Group",
+  "version": "1.0.0",
+  "manifestFile": "widget.json",
+  "bundleFiles": [
+    "widget.js"
+  ],
+  "checksum": "sha256:2e26bc5bf97d8e78565fa75213dce084ba9d87cadc4329a10bb10588d1961ffd",
+  "tags": [
+    "lighting",
+    "group",
+    "scene",
+    "brightness",
+    "dimmer"
+  ],
+  "author": "Reeve",
+  "description": "Group control for several lights: master on/off, one brightness slider applied to all, warm/cool presets, an accent tint, and live per-light status rows."
+}

@@ -1,0 +1,24 @@
+# Code of conduct
+
+## Our standard
+
+Be respectful, assume good faith and keep criticism aimed at code rather than people. Disagreement is expected and
+useful; contempt is not.
+
+Unacceptable behaviour includes harassment, personal or demeaning attacks, publishing others' private information,
+and sustained disruption of discussions.
+
+## Scope
+
+This applies in every project space (issues, pull requests, commit messages) and when representing the project
+elsewhere.
+
+## Enforcement
+
+Report concerns privately through GitHub private vulnerability reporting on this repository: open the Security tab,
+choose "Report a vulnerability", and say that it is a conduct report. Reports are handled confidentially.
+
+Maintainers may edit or remove contributions, and may temporarily or permanently exclude anyone whose behaviour they
+judge inappropriate. They will say why when they do.
+
+Adapted from the [Contributor Covenant](https://www.contributor-covenant.org), version 2.1.

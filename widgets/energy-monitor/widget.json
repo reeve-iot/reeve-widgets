@@ -1,0 +1,70 @@
+{
+  "id": "energy-monitor",
+  "version": "1.0.0",
+  "displayName": "Live Energy Monitor",
+  "author": "Reeve",
+  "description": "Live power draw as a big watts readout with a sparkline of up to the last 24 h of power, a V / A / last-24-h kWh stat row, and optional summing of extra plug meters.",
+  "category": "energy",
+  "entry": "widget.js",
+  "configSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+      "label": {
+        "type": "string",
+        "title": "Header label",
+        "description": "Caption above the readout, for example \"Server outlet\".",
+        "default": "Whole-home power"
+      },
+      "unit": {
+        "type": "string",
+        "title": "Display unit",
+        "description": "Show the headline draw in watts or kilowatts.",
+        "enum": [
+          "W",
+          "kW"
+        ],
+        "default": "W"
+      },
+      "showSparkline": {
+        "type": "boolean",
+        "title": "Show power sparkline",
+        "description": "Render a sparkline of up to the last 24 hours of power under the headline.",
+        "default": true
+      },
+      "warnAboveWatts": {
+        "type": "number",
+        "title": "Warn above (W)",
+        "description": "Tint the headline amber when live draw exceeds this many watts.",
+        "default": 2500
+      }
+    }
+  },
+  "dataBindings": [
+    {
+      "name": "meter",
+      "type": "Device",
+      "required": true,
+      "capability": "sensor.power"
+    },
+    {
+      "name": "extraMeters",
+      "type": "DeviceList",
+      "required": false,
+      "capability": "sensor.power"
+    }
+  ],
+  "capabilities": [
+    "realtime",
+    "history-query"
+  ],
+  "minBackendVersion": "1.0.0",
+  "tags": [
+    "energy",
+    "power",
+    "monitor",
+    "sparkline",
+    "history",
+    "live"
+  ]
+}

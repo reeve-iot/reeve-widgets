@@ -1,0 +1,63 @@
+{
+  "id": "media-remote",
+  "version": "1.0.0",
+  "displayName": "Media Now-Playing Remote",
+  "author": "Reeve",
+  "description": "Now-playing card with title/artist, a playback state badge, transport controls (previous / play-pause / next) and a volume slider for a single media player.",
+  "category": "device-controls",
+  "entry": "widget.js",
+  "configSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+      "showArt": {
+        "type": "boolean",
+        "title": "Show album art placeholder",
+        "description": "Render a placeholder block where album art would appear.",
+        "default": true
+      },
+      "idleAction": {
+        "type": "string",
+        "title": "Idle transport action",
+        "description": "Which action the central transport button performs when the player is idle/stopped.",
+        "enum": [
+          "play",
+          "pause"
+        ],
+        "default": "play"
+      },
+      "stepSize": {
+        "type": "number",
+        "title": "Volume step size",
+        "description": "Fallback volume step (in percent) for the +/- controls when no Number binding is supplied.",
+        "default": 5
+      }
+    }
+  },
+  "dataBindings": [
+    {
+      "name": "player",
+      "type": "Device",
+      "required": true,
+      "capability": "mediaplayer.state"
+    },
+    {
+      "name": "volumeStep",
+      "type": "Number",
+      "required": false
+    }
+  ],
+  "capabilities": [
+    "realtime",
+    "action-execute"
+  ],
+  "minBackendVersion": "1.0.0",
+  "tags": [
+    "media",
+    "music",
+    "now-playing",
+    "remote",
+    "transport",
+    "volume"
+  ]
+}

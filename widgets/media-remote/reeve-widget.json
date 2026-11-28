@@ -1,0 +1,20 @@
+{
+  "id": "media-remote",
+  "name": "Media Now-Playing Remote",
+  "version": "1.0.0",
+  "manifestFile": "widget.json",
+  "bundleFiles": [
+    "widget.js"
+  ],
+  "checksum": "sha256:3518a931e87402585c207052859dcff7ce6411dac130178c97ef5c9f5ba209f3",
+  "tags": [
+    "media",
+    "music",
+    "now-playing",
+    "remote",
+    "transport",
+    "volume"
+  ],
+  "author": "Reeve",
+  "description": "Now-playing card with title/artist, a playback state badge, transport controls (previous / play-pause / next) and a volume slider for a single media player."
+}

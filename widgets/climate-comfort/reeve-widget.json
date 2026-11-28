@@ -1,0 +1,20 @@
+{
+  "id": "climate-comfort",
+  "name": "Climate Comfort Card",
+  "version": "1.0.0",
+  "manifestFile": "widget.json",
+  "bundleFiles": [
+    "widget.js"
+  ],
+  "checksum": "sha256:db0e97a3de41ea2ee11a121ad8cd786bebd0786c3654b292f0eccb856eab9712",
+  "tags": [
+    "climate",
+    "thermostat",
+    "temperature",
+    "humidity",
+    "hvac",
+    "setpoint"
+  ],
+  "author": "Reeve",
+  "description": "Thermostat card showing current temperature and humidity, a big setpoint ring with +/- controls, and a Heat / Cool / Auto / Off segmented mode switch for a single climate device."
+}

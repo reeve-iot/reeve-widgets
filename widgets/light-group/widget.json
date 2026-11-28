@@ -1,0 +1,55 @@
+{
+  "id": "light-group",
+  "version": "1.0.0",
+  "displayName": "Room Light Group",
+  "author": "Reeve",
+  "description": "Group control for several lights: master on/off, one brightness slider applied to all, warm/cool presets, an accent tint, and live per-light status rows.",
+  "category": "device-controls",
+  "entry": "widget.js",
+  "configSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+      "accent": {
+        "type": "string",
+        "format": "color",
+        "title": "Accent color",
+        "description": "Tint applied to the card and the active controls.",
+        "default": "#7c5cff"
+      },
+      "transition": {
+        "type": "number",
+        "format": "duration",
+        "title": "Transition",
+        "description": "Fade time (seconds) sent with every brightness write.",
+        "default": 1
+      },
+      "defaultBrightness": {
+        "type": "number",
+        "title": "Default brightness",
+        "description": "Initial slider position (0-100) before any light reports in.",
+        "default": 60
+      }
+    }
+  },
+  "dataBindings": [
+    {
+      "name": "lights",
+      "type": "DeviceList",
+      "required": true,
+      "capability": "light.isOn"
+    }
+  ],
+  "capabilities": [
+    "realtime",
+    "action-execute"
+  ],
+  "minBackendVersion": "1.0.0",
+  "tags": [
+    "lighting",
+    "group",
+    "scene",
+    "brightness",
+    "dimmer"
+  ]
+}

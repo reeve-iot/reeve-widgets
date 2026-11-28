@@ -1,0 +1,43 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":semanticCommits",
+    ":separateMultipleMajorReleases"
+  ],
+  "dependencyDashboard": {
+    "enabled": false
+  },
+  "enabledManagers": [
+    "github-actions",
+    "nvm",
+    "custom.regex"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The oras CLI pinned by version and sha256 in the release workflow.",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/release\\.yml$/"
+      ],
+      "matchStrings": [
+        "ORAS_VERSION: (?<currentValue>v\\d+\\.\\d+\\.\\d+)\\s+ORAS_SHA256: (?<currentDigest>[a-f0-9]{64})"
+      ],
+      "depNameTemplate": "oras-project/oras",
+      "datasourceTemplate": "github-release-attachments"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "GitHub Actions versions, the oras CLI and the Node.js version land in one pull request.",
+      "matchManagers": [
+        "github-actions",
+        "nvm",
+        "custom.regex"
+      ],
+      "groupName": "CI tools"
+    }
+  ],
+  "prConcurrentLimit": 3,
+  "prHourlyLimit": 2
+}

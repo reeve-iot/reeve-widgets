@@ -1,0 +1,66 @@
+{
+  "id": "safety-board",
+  "version": "1.0.0",
+  "displayName": "Home Safety Board",
+  "author": "Reeve",
+  "description": "Safety overview for the home: the alarm panel with arm and disarm, and door lock, contact, presence, smoke, CO, gas, leak and CO2 tiles that combine every bound sensor device.",
+  "category": "status",
+  "entry": "widget.js",
+  "configSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string",
+        "title": "Board title",
+        "description": "Heading shown at the top of the board.",
+        "default": "Home Safety"
+      },
+      "monitoredRoom": {
+        "type": "string",
+        "title": "Monitored room",
+        "description": "Optional room shown as the monitored area label (display only).",
+        "format": "room-id"
+      }
+    }
+  },
+  "dataBindings": [
+    {
+      "name": "alarmPanel",
+      "type": "Device",
+      "required": false,
+      "capability": "alarmcontrolpanel.state"
+    },
+    {
+      "name": "sensors",
+      "type": "DeviceList",
+      "required": true
+    },
+    {
+      "name": "area",
+      "type": "Room",
+      "required": false
+    },
+    {
+      "name": "boardTitle",
+      "type": "String",
+      "required": false
+    }
+  ],
+  "capabilities": [
+    "realtime",
+    "action-execute"
+  ],
+  "minBackendVersion": "1.0.0",
+  "tags": [
+    "security",
+    "alarm",
+    "lock",
+    "smoke",
+    "co2",
+    "leak",
+    "presence",
+    "safety",
+    "dashboard"
+  ]
+}

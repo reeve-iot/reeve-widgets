@@ -1,0 +1,64 @@
+{
+  "id": "climate-comfort",
+  "version": "1.0.0",
+  "displayName": "Climate Comfort Card",
+  "author": "Reeve",
+  "description": "Thermostat card showing current temperature and humidity, a big setpoint ring with +/- controls, and a Heat / Cool / Auto / Off segmented mode switch for a single climate device.",
+  "category": "device-controls",
+  "entry": "widget.js",
+  "configSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+      "unit": {
+        "type": "string",
+        "title": "Temperature unit",
+        "description": "Display unit for the readouts. The API is always driven in Celsius regardless of this setting.",
+        "enum": [
+          "C",
+          "F"
+        ],
+        "default": "C"
+      },
+      "step": {
+        "type": "number",
+        "title": "Setpoint step (°C)",
+        "description": "How much each +/- press moves the target setpoint, in Celsius.",
+        "default": 0.5
+      },
+      "min": {
+        "type": "number",
+        "title": "Minimum setpoint (°C)",
+        "description": "Lowest target the +/- controls allow, in Celsius.",
+        "default": 7
+      },
+      "max": {
+        "type": "number",
+        "title": "Maximum setpoint (°C)",
+        "description": "Highest target the +/- controls allow, in Celsius.",
+        "default": 30
+      }
+    }
+  },
+  "dataBindings": [
+    {
+      "name": "thermostat",
+      "type": "Device",
+      "required": true,
+      "capability": "climate.targetTemperature"
+    }
+  ],
+  "capabilities": [
+    "realtime",
+    "action-execute"
+  ],
+  "minBackendVersion": "1.0.0",
+  "tags": [
+    "climate",
+    "thermostat",
+    "temperature",
+    "humidity",
+    "hvac",
+    "setpoint"
+  ]
+}
