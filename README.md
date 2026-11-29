@@ -4,6 +4,8 @@ The official custom dashboard widgets for [Reeve](https://github.com/reeve-iot/r
 framework-free JavaScript bundle that runs in a sandboxed iframe on the Reeve dashboard and talks to the host
 through the Widget SDK (`window.ReeveWidgetSDK`).
 
+Documentation and the product overview: [reeve-iot.dev](https://reeve-iot.dev).
+
 | Widget | Category | What it shows |
 |---|---|---|
 | `energy-monitor` | `energy` | Live power draw, a sparkline of up to the last 24 hours of power, voltage, current and the energy used in the last 24 hours. Extra meters can be summed in. |
