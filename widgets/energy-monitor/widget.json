@@ -1,6 +1,6 @@
 {
   "id": "energy-monitor",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "displayName": "Live Energy Monitor",
   "author": "Reeve",
   "description": "Live power draw as a big watts readout with a sparkline of up to the last 24 h of power, a V / A / last-24-h kWh stat row, and optional summing of extra plug meters.",
