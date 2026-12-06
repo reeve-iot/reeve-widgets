@@ -5,6 +5,13 @@ All notable changes to the Reeve widgets are documented here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). A release tag publishes every widget version that is not
 yet published.
 
+## [Unreleased]
+
+### Fixed
+
+- `energy-monitor` 1.0.1: a failure while drawing the sparkline is logged and shows "History unavailable" instead of
+  an unhandled promise rejection.
+
 ## [1.0.0] - 2026-11-28
 
 ### Added

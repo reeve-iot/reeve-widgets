@@ -252,6 +252,9 @@
           if (answered[r].samples.length > best.samples.length) best = answered[r];
         }
         renderSparkline(sparkSlot, downsample(best.samples, best.startMs, best.toMs), spanLabel(best.startMs, best.toMs));
+      }).catch(function (err) {
+        sdk.log('error', 'energy-monitor: sparkline render failed: ' + err);
+        renderSparklineNote(sparkSlot, 'History unavailable');
       });
     }
 
