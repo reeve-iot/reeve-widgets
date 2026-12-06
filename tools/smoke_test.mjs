@@ -149,7 +149,7 @@ function runBundle(jsPath, sdk, document) {
   const window = { ReeveWidgetSDK: sdk };
   const sandbox = {
     window, document, console, Date, Math, JSON, Object, Array, Number, String, Boolean,
-    parseFloat, parseInt, isFinite, isNaN,
+    parseFloat: Number.parseFloat, parseInt: Number.parseInt, isFinite: Number.isFinite, isNaN: Number.isNaN,
     setTimeout: (fn, ms) => { TIMERS.push({ fn, ms, cancelled: false }); return TIMERS.length; },
     clearTimeout: (id) => { if (typeof id === 'number' && TIMERS[id - 1]) TIMERS[id - 1].cancelled = true; },
     encodeURIComponent, decodeURIComponent,
