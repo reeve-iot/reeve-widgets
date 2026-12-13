@@ -42,6 +42,11 @@ What each check covers is described in [docs/operations/README.md](docs/operatio
 Open a pull request against `main`. Keep it to one change, include the regenerated `reeve-widget.json` files, and
 make sure CI is green.
 
+CodeRabbit reviews a pull request once, when it is opened against `main`. Later pushes are not reviewed
+automatically: comment `@coderabbitai review` to review the commits since the last review, or
+`@coderabbitai full review` to review the whole change again. Renovate's pull requests are skipped. Its settings live
+in `.coderabbit.yaml`.
+
 ## Releasing
 
 1. Move the `Unreleased` entries in `CHANGELOG.md` under a new heading `## [X.Y.Z] - YYYY-MM-DD`, and add the link
