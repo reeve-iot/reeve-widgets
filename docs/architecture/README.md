@@ -112,8 +112,8 @@ command. The host adds its own confirmation for writes to critical capabilities.
 With nothing bound, a widget shows a hint to configure it and does not throw.
 
 A widget never sets `color-scheme`: Reeve sets it on the frame to the theme of the dashboard, before `connect()`
-resolves and again when the resident switches it. The widget colours with `light-dark()` or system colours and puts a
-`Canvas` background under its root, so its text stays readable.
+resolves and again when the resident switches it. The widget colours with `light-dark()` or system colours and gives
+its root no opaque background, so the dashboard card shows through in both themes. A tint is mixed with `transparent`.
 
 A `Room` or `Scene` binding gives the widget an id and nothing more, because the API has no operation to read rooms
 or activate a scene. `safety-board` shows the name of its monitored room when one of its bound devices is in that

@@ -87,7 +87,7 @@ test fails it. It checks that every widget:
 - shows a device that is offline, not reporting, missing or failed as such, without its old value, and a lost
   connection too;
 - disables its controls for an offline or deleted device and for a viewer who may not control it;
-- leaves `color-scheme` as Reeve set it, in both themes, and puts a `Canvas` background under its root.
+- leaves `color-scheme` as Reeve set it, in both themes, and does not cover the dashboard card with a background of its own.
 
 It also checks single widgets:
 

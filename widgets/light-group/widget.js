@@ -6,7 +6,6 @@
   root.style.font = '13px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
   root.style.padding = '12px';
   root.style.color = 'CanvasText';
-  root.style.background = 'Canvas';
 
   if (!window.reeve) {
     root.textContent = 'This widget needs a newer version of Reeve.';
@@ -110,7 +109,7 @@
 
     root.style.borderLeft = '3px solid ' + accent;
     root.style.borderRadius = '6px';
-    root.style.background = 'color-mix(in srgb, ' + accent + ' 4%, Canvas)';
+    root.style.background = 'color-mix(in srgb, ' + accent + ' 4%, transparent)';
 
     root.textContent = '';
 

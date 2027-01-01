@@ -20,7 +20,7 @@ yet published.
   critical light asks for confirmation once. Its slider shows the brightness that the lights report.
 - A control that moved goes back when the command is refused, or when no new value arrives within ten seconds after
   the command was sent. It stays while a confirmation is open.
-- The widgets follow the light or dark theme that Reeve sets on their frame.
+- The widgets follow the light or dark theme that Reeve sets on their frame, and the dashboard card shows through them.
 - `safety-board` shows "Clear", "Closed", "Dry" or "Locked" only when every sensor of that kind says so, names the
   device that does not, and shows the monitored room by name.
 - `energy-monitor` shows no total while its main meter gives no reading. While an extra meter gives none, it shows the

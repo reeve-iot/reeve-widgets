@@ -302,13 +302,14 @@ const CHECKS = {
     const w = await start(id, { withoutReeve: true });
     assert.equal(w.text(), NEEDS_NEWER_REEVE);
   },
-  'leaves the colour scheme to Reeve': async (id, spec) => {
+  'leaves the colour scheme and the background to Reeve': async (id, spec) => {
     for (const scheme of ['light', 'dark']) {
       for (const withoutReeve of [false, true]) {
         const w = await start(id, { scheme, withoutReeve });
         w.shows(...(withoutReeve ? [NEEDS_NEWER_REEVE] : spec.first));
         assert.equal(w.document.documentElement.style.colorScheme, scheme, 'the widget overwrote the colour scheme');
-        assert.match(String(w.document.root.style.background), /Canvas/, 'no Canvas background under the text');
+        const background = w.document.root.style.background;
+        assert.ok(!background || background.endsWith(', transparent)'), `hides the card behind the widget: ${background}`);
       }
     }
   },
