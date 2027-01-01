@@ -22,7 +22,7 @@ Reeve requires only `id`, `version` and `displayName`. `tools/validate.py` also 
 | `author` | optional | optional | Author shown in the gallery |
 | `description` | optional | optional | Gallery text |
 | `category` | optional | optional | Gallery category. `validate.py` accepts `charts`, `device-controls`, `energy`, `presence`, `status` and `other` |
-| `entry` | optional | required | The main bundle file, `widget.js`. It must be one of the bundle files |
+| `entry` | optional | required | The main bundle file, `widget.js`. It must be one of the files in the widget directory |
 | `configSchema` | optional | optional | JSON Schema (draft 7) of the per-instance settings. The root must be `"type": "object"`. The host renders a form from it, with pickers for the formats `device-id`, `room-id`, `color` and `duration` (seconds) |
 | `dataBindings` | optional | required | Array of `{ name, type, required, capability? }`. `type` is one of `Device`, `DeviceList`, `Room`, `UtilityMeter`, `Scene`, `Number`, `String`. The selection is merged into the config as `config[name]`; a `DeviceList` selection is an array of device ids |
 | `capabilities` | optional | required, non-empty | Subset of `realtime`, `history-query`, `action-execute`. The host refuses `watch`, `query` or `act` without the matching capability |
@@ -39,19 +39,21 @@ without `capability` offers every device.
 
 ### Manifest entry (`reeve-widget.json`)
 
-`tools/generate.py` writes this file from `widget.json` and the directory contents. Never edit it by hand.
+`tools/generate.py` writes this file from `widget.json` and the contents of the widget directory and `shared/`. Never
+edit it by hand.
 
 | Field | Value |
 |---|---|
 | `id`, `version` | Copied from `widget.json` |
 | `name` | `displayName` from `widget.json` |
 | `manifestFile` | `widget.json` |
-| `bundleFiles` | Every `.js` file in the widget directory, sorted by name |
-| `checksum` | `sha256:` and the sha256 of the bundle files in `bundleFiles` order. Reeve requires the field but does not verify it |
+| `bundleFiles` | Every `.js` file in `shared/`, then every `.js` file in the widget directory, each group sorted by name. Reeve runs them in this order |
+| `checksum` | `sha256:` and the sha256 of the bundle files in `bundleFiles` order. Reeve verifies it when it syncs the widget |
 | `tags`, `author`, `description` | Copied from `widget.json` when present |
 
-A widget directory may hold only `widget.json`, `reeve-widget.json` and `.js` files. `generate.py` refuses any other
-file, because the host runs every bundle file as a script.
+A widget directory may hold only `widget.json`, `reeve-widget.json` and `.js` files, and `shared/` only `.js` files.
+`generate.py` refuses any other file, because the host runs every bundle file as a script, and a widget file with the
+name of a shared one.
 
 ## Validation
 
@@ -64,7 +66,7 @@ In `widget.json` it checks:
 - the id equals the directory name and the version is SemVer without build metadata;
 - the category, capabilities and binding types are in their allowed sets;
 - `minSdkVersion` is SemVer, and `minBackendVersion` is absent;
-- `configSchema` has an object root, and `entry` is one of the bundle files.
+- `configSchema` has an object root, and `entry` is one of the bundle files that `reeve-widget.json` lists.
 
 In `reeve-widget.json` it checks:
 
@@ -75,9 +77,9 @@ In `reeve-widget.json` it checks:
 
 Across all widgets it checks that widget ids are unique.
 
-`node tools/smoke_test.mjs` runs each `widget.js` in a `node:vm` sandbox against a minimal DOM, fake timers and
-`createMockReeve` from `@reeve-iot/widget-sdk/testing`, which refuses what Reeve refuses. A widget without a case in the
-test fails it. It checks that every widget:
+`node tools/smoke_test.mjs` loads each widget's files in the order of `bundleFiles`, freshly for every run, against a
+minimal DOM, fake timers and `createMockReeve` from `@reeve-iot/widget-sdk/testing`, which refuses what Reeve refuses.
+A widget without a case in the test fails it. It checks that every widget:
 
 - shows its one line where `window.reeve` is missing, and a configure hint with nothing bound;
 - renders its first values, also when the first snapshot is already ready, and a later change;
@@ -123,8 +125,8 @@ It also checks single widgets:
 ## CI
 
 `.github/workflows/ci.yml` runs on every push to `main` and every pull request. It regenerates the manifest entries
-and fails when that changes or adds a file under `widgets/`, then runs `validate.py`, `npm ci`, the smoke test and
-`pack.py`.
+and fails when that changes or adds a file under `widgets/`, then runs `validate.py`, `npm ci --ignore-scripts`, the
+smoke test and `pack.py`.
 
 ## Publishing
 

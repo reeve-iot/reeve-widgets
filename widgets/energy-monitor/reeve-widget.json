@@ -4,9 +4,10 @@
   "version": "2.0.0",
   "manifestFile": "widget.json",
   "bundleFiles": [
+    "parts.js",
     "widget.js"
   ],
-  "checksum": "sha256:8b6bff942bc6191636039e23931c481375f4870c3f6a318deb1cd12f8281683b",
+  "checksum": "sha256:99031065e3888e8f6b84123f141b40a9a6ea1fdc790f0892f9e11c42bf998e75",
   "tags": [
     "energy",
     "power",

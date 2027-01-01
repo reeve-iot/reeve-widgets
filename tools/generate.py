@@ -8,6 +8,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WIDGETS_DIR = ROOT / "widgets"
+SHARED_DIR = ROOT / "shared"
 MANIFEST_FILE = "widget.json"
 ENTRY_MANIFEST = "reeve-widget.json"
 
@@ -20,7 +21,21 @@ def log(msg: str) -> None:
     print(msg, file=sys.stderr)
 
 
-def bundle_files_for(widget_dir: pathlib.Path) -> list[str]:
+def shared_files() -> list[str]:
+    names = []
+    for p in sorted(SHARED_DIR.iterdir()):
+        if not p.is_file() or p.is_symlink() or not p.name.endswith(".js"):
+            raise WidgetError(f"shared: '{p.name}' is not allowed; shared/ holds only flat .js files")
+        names.append(p.name)
+    return names
+
+
+def bundle_source(widget_dir: pathlib.Path, name: str) -> pathlib.Path:
+    return (SHARED_DIR if name in shared_files() else widget_dir) / name
+
+
+def widget_files(widget_dir: pathlib.Path) -> list[str]:
+    shared = shared_files()
     names = []
     for p in sorted(widget_dir.iterdir()):
         if p.name in (MANIFEST_FILE, ENTRY_MANIFEST):
@@ -32,6 +47,8 @@ def bundle_files_for(widget_dir: pathlib.Path) -> list[str]:
                 f"{widget_dir.name}: '{p.name}' is not allowed; a widget directory holds only {MANIFEST_FILE}, "
                 f"{ENTRY_MANIFEST} and .js bundle files, because the host runs every bundle file as a script"
             )
+        if p.name in shared:
+            raise WidgetError(f"{widget_dir.name}: '{p.name}' has the name of a shared file; rename it")
         names.append(p.name)
     return names
 
@@ -39,21 +56,22 @@ def bundle_files_for(widget_dir: pathlib.Path) -> list[str]:
 def compute_checksum(widget_dir: pathlib.Path, bundle_files: list[str]) -> str:
     h = hashlib.sha256()
     for name in bundle_files:
-        h.update((widget_dir / name).read_bytes())
+        h.update(bundle_source(widget_dir, name).read_bytes())
     return "sha256:" + h.hexdigest()
 
 
 def generate_entry(widget_dir: pathlib.Path) -> dict:
     content = json.loads((widget_dir / MANIFEST_FILE).read_text("utf-8"))
-    bundle_files = bundle_files_for(widget_dir)
-    if not bundle_files:
+    own_files = widget_files(widget_dir)
+    if not own_files:
         raise WidgetError(f"{widget_dir.name}: no .js bundle file found")
 
     entry_file = content.get("entry")
     if not entry_file:
         raise WidgetError(f"{widget_dir.name}: {MANIFEST_FILE} is missing 'entry'")
-    if entry_file not in bundle_files:
-        raise WidgetError(f"{widget_dir.name}: entry '{entry_file}' is not among the bundle files {bundle_files}")
+    if entry_file not in own_files:
+        raise WidgetError(f"{widget_dir.name}: entry '{entry_file}' is not among the widget's files {own_files}")
+    bundle_files = shared_files() + own_files
 
     entry = {
         "id": content["id"],

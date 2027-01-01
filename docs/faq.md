@@ -39,7 +39,7 @@ Fix: declare a data binding for the device and read its id from `widget.config[b
 
 ### CI fails with "A reeve-widget.json is out of date"
 
-Cause: `widget.json` or a bundle file changed without regenerating the manifest entry.
+Cause: `widget.json`, a widget's file or a file in `shared/` changed without regenerating the manifest entry.
 
 Fix: run `python3 tools/generate.py`, review the diff and commit it with the change. `validate.py` reports the same
 problem as "reeve-widget.json is out of date".
@@ -64,7 +64,7 @@ Fix: use one of the listed values in `widget.json`.
 Cause: a check of that widget's behaviour failed against the mock of the widget API. The line names the widget and the
 check.
 
-Fix: read that line. If `@reeve-iot/widget-sdk/testing` cannot be found, run `npm ci`.
+Fix: read that line. If `@reeve-iot/widget-sdk/testing` cannot be found, run `npm ci --ignore-scripts`.
 
 ### A control is greyed out
 

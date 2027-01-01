@@ -1,38 +1,15 @@
 (function () {
   'use strict';
-  var root = document.getElementById('root');
-
-  function el(tag, props, children) { var n = document.createElement(tag); if (props) Object.keys(props).forEach(function(k){ if (k === 'style') Object.assign(n.style, props[k]); else if (k === 'class') n.className = props[k]; else if (k.indexOf('on') === 0 && typeof props[k] === 'function') n.addEventListener(k.slice(2).toLowerCase(), props[k]); else if (k === 'text') n.textContent = props[k]; else n.setAttribute(k, props[k]); }); (children||[]).forEach(function(c){ n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); }); return n; }
-  function fmt(n, dp) { return (typeof n === 'number') ? n.toFixed(dp == null ? 0 : dp) : '—'; }
-
-  function num(v) { return (typeof v === 'number' && isFinite(v)) ? v : null; }
-
-  root.style.font = '13px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
-  root.style.padding = '12px';
-  root.style.color = 'CanvasText';
-
-  if (!window.reeve) {
-    root.textContent = 'This widget needs a newer version of Reeve.';
-    return;
-  }
+  var parts = window.widgetParts;
+  var root = parts.root;
+  var { el, fmt, num, problemOf } = parts;
 
   var LINE = 'light-dark(#ced4da, #45474e)';
-
-  function problemOf(snapshot) {
-    if (snapshot.status === 'loading') return 'Loading…';
-    if (snapshot.status === 'missing') return 'Not found';
-    if (snapshot.status === 'failed') return 'Failed to load';
-    if (snapshot.stale) return 'No connection';
-    if (snapshot.value.availability === 'Offline') return 'Offline';
-    if (snapshot.value.silent) return 'Not reporting';
-    return null;
-  }
-
   var MUTED = 'light-dark(#6b7280, #9ca3af)';
   var ACCENT = '#2563eb';
   var AMBER = 'light-dark(#b45309, #fbbf24)';
 
-  window.reeve.connect().then(function (widget) {
+  parts.connect(function (widget) {
     var config = widget.config;
 
     var meterId = config.meter;
@@ -164,8 +141,8 @@
       var samples = [];
       for (var i = 0; i < raw.length; i++) {
         var v = raw[i] ? num(raw[i].numericValue) : null;
-        var at = raw[i] ? new Date(raw[i].recordedAtUtc).getTime() : NaN;
-        if (v == null || !isFinite(at) || at < fromMs || at > toMs) continue;
+        var at = raw[i] ? new Date(raw[i].recordedAtUtc).getTime() : Number.NaN;
+        if (v == null || !Number.isFinite(at) || at < fromMs || at > toMs) continue;
         samples.push({ at: at, v: v });
       }
       return samples;

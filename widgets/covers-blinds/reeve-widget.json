@@ -4,9 +4,10 @@
   "version": "2.0.0",
   "manifestFile": "widget.json",
   "bundleFiles": [
+    "parts.js",
     "widget.js"
   ],
-  "checksum": "sha256:8a9acb927592d65b136e7944cb07c444b0724e26afa8b1301e340b5c1cd97ba4",
+  "checksum": "sha256:c8dad7411f835dbe2aaeafb284bc3686ad0ec3f11ecaa052319056a663fed385",
   "tags": [
     "covers",
     "blinds",

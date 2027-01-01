@@ -17,18 +17,20 @@ version a host installs.
 ```bash
 python3 tools/generate.py
 python3 tools/validate.py
-npm ci
+npm ci --ignore-scripts
 node tools/smoke_test.mjs
 python3 tools/pack.py
 ```
 
-You need Python 3 and the Node.js version in `.nvmrc`. `npm ci` adds the one development dependency, the mock of
-the widget API. CI runs the same commands and fails when `generate.py` changes or adds a file.
+You need Python 3 and the Node.js version in `.nvmrc`. `npm ci --ignore-scripts` adds the one
+development dependency, the mock of the widget API. CI runs the same commands and fails when `generate.py` changes or adds a file.
 
 ## Rules to read before changing code
 
-- After any edit of a `widget.json` or `widget.js`, run `python3 tools/generate.py` and commit the regenerated
-  `reeve-widget.json`. Never edit it by hand.
+- After any edit of a `widget.json`, a `widget.js` or a file in `shared/`, run `python3 tools/generate.py` and commit
+  the regenerated `reeve-widget.json` files. Never edit them by hand.
+- Code that several widgets need lives once in `shared/parts.js`, which the tools put into every bundle before the
+  widget's own file. A change there changes every widget.
 - Bump `version` in `widget.json` for a change that should reach users. A published version is never pushed again.
 - A widget is one IIFE in plain JavaScript that uses only the DOM and `window.reeve`: no framework, no dependency,
   no build step.

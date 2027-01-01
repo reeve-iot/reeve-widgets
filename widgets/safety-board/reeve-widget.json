@@ -4,9 +4,10 @@
   "version": "2.0.0",
   "manifestFile": "widget.json",
   "bundleFiles": [
+    "parts.js",
     "widget.js"
   ],
-  "checksum": "sha256:b2790029234b8ccfdc2bfac7e0c166a7223cf2c511cc774e087cd7c2704d0f5e",
+  "checksum": "sha256:ecc737b015939398f91971793fe08909e9c9fb4eafdd4db1145d461230ed6817",
   "tags": [
     "security",
     "alarm",

@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WIDGETS = path.join(ROOT, 'widgets');
-const { createMockReeve } = createRequire(import.meta.url)('@reeve-iot/widget-sdk/testing');
+const SHARED = path.join(ROOT, 'shared');
+const requireFile = createRequire(import.meta.url);
+const { createMockReeve } = requireFile('@reeve-iot/widget-sdk/testing');
 
 const NEEDS_NEWER_REEVE = 'This widget needs a newer version of Reeve.';
 const SETTLE_MS = 10_000;
@@ -67,8 +68,18 @@ async function settle() {
   for (let i = 0; i < 10; i++) await new Promise((resolve) => setImmediate(resolve));
 }
 
-function manifestOf(id) {
-  return JSON.parse(fs.readFileSync(path.join(WIDGETS, id, 'widget.json'), 'utf8'));
+function readJson(id, name) {
+  return JSON.parse(fs.readFileSync(path.join(WIDGETS, id, name), 'utf8'));
+}
+
+function runBundle(id, browser) {
+  Object.assign(globalThis, browser);
+  for (const name of readJson(id, 'reeve-widget.json').bundleFiles) {
+    const own = path.join(WIDGETS, id, name);
+    const file = fs.existsSync(own) ? own : path.join(SHARED, name);
+    delete requireFile.cache[file];
+    requireFile(file);
+  }
 }
 
 function nodes(node) {
@@ -76,15 +87,13 @@ function nodes(node) {
 }
 
 async function run(id, { config = {}, devices = [], history, scheme, adapt = (widget) => widget, withoutReeve = false } = {}) {
-  const manifest = manifestOf(id);
+  const manifest = readJson(id, 'widget.json');
   const mock = createMockReeve({ manifest, config, devices, history });
   const document = makeDocument();
   const clock = makeClock();
   if (scheme) document.documentElement.style.colorScheme = scheme;
   const window = withoutReeve ? {} : { reeve: { connect: async () => adapt(await mock.reeve.connect()) } };
-  const sandbox = { window, document, setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout };
-  vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync(path.join(WIDGETS, id, 'widget.js'), 'utf8'), sandbox, { filename: id });
+  runBundle(id, { window, document, setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout });
   await settle();
 
   const all = () => [...nodes(document.root), ...nodes(document.body)];
@@ -460,7 +469,7 @@ function ignoresChangeWhenDisabled(id) {
 function contrast(a, b) {
   const luminance = (hex) => {
     const digits = hex.length === 4 ? [...hex.slice(1)].map((d) => d + d) : hex.slice(1).match(/../g);
-    const [r, g, bl] = digits.map((d) => parseInt(d, 16) / 255)
+    const [r, g, bl] = digits.map((d) => Number.parseInt(d, 16) / 255)
       .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
     return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
   };

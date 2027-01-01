@@ -25,14 +25,16 @@ The widgets also serve as worked examples for widget authors: between them they 
 ## Layout
 
 ```text
+shared/
+  parts.js            the code the widgets share, added to every bundle
 widgets/<id>/
   widget.json         the widget manifest: id, version, display name, config schema, data bindings
-  widget.js           the bundle, one IIFE in plain JavaScript
+  widget.js           the widget itself, one IIFE in plain JavaScript
   reeve-widget.json   the manifest entry, generated from widget.json and the bundle
 tools/
   generate.py         writes every reeve-widget.json
   validate.py         checks every widget against the Reeve widget contract
-  smoke_test.mjs      runs every widget.js against the mock of the widget API and a minimal DOM
+  smoke_test.mjs      runs every bundle against the mock of the widget API and a minimal DOM
   pack.py             builds dist/<id>-<version>.layer.tar, the layer that is published
 ```
 
@@ -44,7 +46,7 @@ You need Python 3 and Node.js (the version in [.nvmrc](.nvmrc)). The tests need 
 ```bash
 python3 tools/generate.py      # regenerate every reeve-widget.json
 python3 tools/validate.py      # check manifests, checksums and bundle syntax
-npm ci                         # the mock of the widget API, for the tests
+npm ci --ignore-scripts        # the mock of the widget API, for the tests
 node tools/smoke_test.mjs      # run every widget against that mock
 python3 tools/pack.py          # build the layer tars into dist/
 ```

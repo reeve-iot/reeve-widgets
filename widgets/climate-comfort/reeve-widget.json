@@ -4,9 +4,10 @@
   "version": "2.0.0",
   "manifestFile": "widget.json",
   "bundleFiles": [
+    "parts.js",
     "widget.js"
   ],
-  "checksum": "sha256:86f48acab7e350359f596bcb03eccf95e04d07acad6407c23a79766b0b7dedff",
+  "checksum": "sha256:2e28b1cd6797246d2149ed233d06937b0504d0788e76f0da4065dfba3cfc8a65",
   "tags": [
     "climate",
     "thermostat",

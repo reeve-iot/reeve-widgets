@@ -3,8 +3,8 @@
 ## Purpose and scope
 
 This repository holds the official custom dashboard widgets for Reeve, the tools that generate and check their
-manifests, and the packaging that turns each widget into an OCI artifact. A widget is one JavaScript file plus a
-manifest. There is no server, framework or build step.
+manifests, and the packaging that turns each widget into an OCI artifact. A widget is a manifest plus a bundle of
+JavaScript files: the shared code and the widget's own file. There is no server, framework or build step.
 
 ## Context
 
@@ -22,7 +22,8 @@ manifest. There is no server, framework or build step.
 | Part | Role |
 |---|---|
 | `widgets/<id>/widget.json` | The widget manifest: id, version, display name, author, category, entry file, config schema, data bindings, capabilities, minimum SDK version, tags |
-| `widgets/<id>/widget.js` | The bundle. Plain JavaScript in one IIFE, using only `window.reeve` and the DOM |
+| `shared/parts.js` | The code the widgets share, one IIFE that puts `window.widgetParts` on the page. Part of every bundle |
+| `widgets/<id>/widget.js` | The widget itself, the entry of the bundle. Plain JavaScript in one IIFE, using only `window.reeve`, `window.widgetParts` and the DOM |
 | `widgets/<id>/reeve-widget.json` | The generated manifest entry, published as the OCI config blob |
 | `tools/generate.py` | Writes `reeve-widget.json` for every widget |
 | `tools/validate.py` | Checks every widget against the Reeve widget contract |
@@ -38,10 +39,15 @@ list order, as an inline script. The page runs in an iframe with `sandbox="allow
 policy that allows only those scripts and inline styles. A widget therefore cannot load images, fonts or other scripts,
 and it mounts into `<div id="root">`.
 
-The bundle calls `window.reeve.connect()` once. The data-binding selections made in the dashboard are merged into the
-configuration by binding name, so a bound device id is `widget.config[bindingName]`. The widget then calls `watch` for
-a device, `query` for history and `act` to control a device. The host checks every call against the widget's declared
-capabilities and its `Device` and `DeviceList` bindings.
+Each file is a classic script of its own, and all of them run in that one page. `bundleFiles` lists the files of
+`shared/` before the widget's own files, so `window.widgetParts` exists when the widget's file runs. A shared file is
+kept only in `shared/`; the tools read it from there into the checksum and the layer of every widget.
+
+The bundle calls `window.reeve.connect()` once, through `window.widgetParts.connect`. The data-binding selections made
+in the dashboard are merged into the configuration by binding name, so a bound device id is
+`widget.config[bindingName]`. The widget then calls `watch` for a device, `query` for history and `act` to control a
+device. The host checks every call against the widget's declared capabilities and its `Device` and `DeviceList`
+bindings.
 
 `watch` delivers a snapshot: `loading`, `ready`, `missing` or `failed`. A ready snapshot holds the device's name, room,
 availability, whether it is silent, whether the viewer may control it, its capabilities and its values by canonical
@@ -62,8 +68,8 @@ order, owner 0, modification time 0), so the same sources always give the same l
 layer digest when it pulls, and an index entry can pin the manifest digest of the version it lists. For that reason
 a published version is never pushed again: the release workflow skips every version that is already on `ghcr.io`.
 
-The `checksum` in `reeve-widget.json` is the sha256 of the bundle files in `bundleFiles` order. The host requires the
-field but does not verify it; the layer digest is what protects the bundle.
+The `checksum` in `reeve-widget.json` is the sha256 of the bundle files in `bundleFiles` order. The host computes it
+again when it syncs the widget, and marks an entry whose files do not match as tampered, which blocks the install.
 
 ## Rules
 
@@ -134,8 +140,9 @@ on contact, presence, gas, leak and CO2. Those tiles name it and show no normal 
 tile. When a bound device is not found, failed to load or has no known type, the board names it above the tiles and no
 tile shows a normal state.
 
-A widget directory holds only `widget.json`, `reeve-widget.json` and `.js` files, with flat names and each at most
-1 MiB.
+A widget directory holds only `widget.json`, `reeve-widget.json` and `.js` files, and `shared/` only `.js` files, all
+with flat names and each at most 1 MiB. A widget's file never has the name of a shared one.
 
-`reeve-widget.json` is generated. After any edit of `widget.json` or a bundle file, run `tools/generate.py` and commit
-the result. CI fails when a generated file differs from the committed one or is not committed.
+`reeve-widget.json` is generated. After any edit of `widget.json`, a widget's file or a shared file, run
+`tools/generate.py` and commit the result. CI fails when a generated file differs from the committed one or is not
+committed.

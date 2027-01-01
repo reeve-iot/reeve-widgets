@@ -4,9 +4,10 @@
   "version": "2.0.0",
   "manifestFile": "widget.json",
   "bundleFiles": [
+    "parts.js",
     "widget.js"
   ],
-  "checksum": "sha256:70d079b3f8433804dacd984e90dbde8d0355fee0c8bdd96c803197f635c84f21",
+  "checksum": "sha256:b74c63a95a976bb37bf3dc65fc64544b80b55b1f5a89b3bd1f6a7f84c4d5b487",
   "tags": [
     "media",
     "music",

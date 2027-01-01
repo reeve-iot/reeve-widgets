@@ -4,9 +4,10 @@
   "version": "2.0.0",
   "manifestFile": "widget.json",
   "bundleFiles": [
+    "parts.js",
     "widget.js"
   ],
-  "checksum": "sha256:945a3f322b1c888314691bd7722dce23eed49422ea77d3a2d28288dfd2dd29d3",
+  "checksum": "sha256:e033988df1012b62843c7d6a0187af011596ab0248872d85d33525eed7e60fd7",
   "tags": [
     "lighting",
     "group",

@@ -1,49 +1,11 @@
 (function () {
   'use strict';
-  var root = document.getElementById('root');
-
-  function el(tag, props, children) { var n = document.createElement(tag); if (props) Object.keys(props).forEach(function (k) { if (k === 'style') Object.assign(n.style, props[k]); else if (k === 'class') n.className = props[k]; else if (k.indexOf('on') === 0 && typeof props[k] === 'function') n.addEventListener(k.slice(2).toLowerCase(), props[k]); else if (k === 'text') n.textContent = props[k]; else n.setAttribute(k, props[k]); }); (children || []).forEach(function (c) { n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); }); return n; }
-  function fmt(n, dp) { return (typeof n === 'number') ? n.toFixed(dp == null ? 0 : dp) : '—'; }
-
-  root.style.font = '13px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
-  root.style.padding = '12px';
-  root.style.color = 'CanvasText';
-
-  if (!window.reeve) {
-    root.textContent = 'This widget needs a newer version of Reeve.';
-    return;
-  }
+  var parts = window.widgetParts;
+  var root = parts.root;
+  var { el, fmt, problemOf, can, setEnabled } = parts;
 
   var MUTED = 'light-dark(#5a5a63, #b4b4bf)';
   var LINE = 'light-dark(rgba(0,0,0,0.1), rgba(255,255,255,0.14))';
-
-  function problemOf(snapshot) {
-    if (snapshot.status === 'loading') return 'Loading…';
-    if (snapshot.status === 'missing') return 'Not found';
-    if (snapshot.status === 'failed') return 'Failed to load';
-    if (snapshot.stale) return 'No connection';
-    if (snapshot.value.availability === 'Offline') return 'Offline';
-    if (snapshot.value.silent) return 'Not reporting';
-    return null;
-  }
-
-  function capabilityOf(device, key) {
-    return device && device.capabilities.filter(function (c) { return c.key === key; })[0];
-  }
-
-  function can(device, key, value) {
-    var c = capabilityOf(device, key);
-    if (!c || !c.controllable || !device.canControl) return false;
-    if (typeof value === 'string') return !c.allowedTokens || c.allowedTokens.indexOf(value) >= 0;
-    if (typeof value === 'number') return (typeof c.min !== 'number' || value >= c.min) && (typeof c.max !== 'number' || value <= c.max);
-    return true;
-  }
-
-  function setEnabled(node, enabled) {
-    node.disabled = !enabled;
-    node.style.opacity = enabled ? '1' : '0.45';
-    node.style.cursor = enabled ? 'pointer' : 'default';
-  }
 
   var OK = { bg: 'light-dark(#e7f5ec, #143321)', fg: 'light-dark(#1b6b3a, #7fd6a0)', dot: '#22a559' };
   var ALERT = { bg: 'light-dark(#fdeaea, #42191b)', fg: 'light-dark(#a31515, #ff9c9c)', dot: '#e23b3b' };
@@ -96,7 +58,7 @@
     { keys: ['gasdetector.gasDetected', 'sensor.gasDetected'], icon: '💨', name: 'Gas', render: boolHazard('Gas!', 'Clear'), detector: 'gasdetector' },
     { keys: ['sensor.leakDetected'], icon: '💧', name: 'Leak', render: boolHazard('Leak!', 'Dry') },
     { keys: ['sensor.co2'], icon: '🌫️', name: 'CO₂', render: function (v) {
-      if (typeof v !== 'number' || !isFinite(v)) return null;
+      if (typeof v !== 'number' || !Number.isFinite(v)) return null;
       var tone = v >= 1500 ? ALERT : (v >= 1000 ? INFO : OK);
       return { label: fmt(v) + ' ppm', tone: tone, value: v };
     } }
@@ -309,7 +271,7 @@
     }, text: message });
   }
 
-  window.reeve.connect().then(function (widget) {
+  parts.connect(function (widget) {
     var config = widget.config;
     root.textContent = '';
 
