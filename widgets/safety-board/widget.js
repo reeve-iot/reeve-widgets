@@ -104,6 +104,21 @@
 
   var SEVERITY = [OK, IDLE, INFO, FAULT, ALERT];
 
+  function typeOf(sensor) {
+    var snapshot = sensor.snapshot;
+    return snapshot.status === 'ready' && snapshot.value.type !== 'Unknown' ? snapshot.value.type : null;
+  }
+
+  function isPlaced(sensor) {
+    return Object.keys(sensor.keys).length > 0 || typeOf(sensor) !== null;
+  }
+
+  function mayFeed(sensor, def) {
+    if (Object.keys(sensor.keys).length) return def.keys.some(function (key) { return sensor.keys[key]; });
+    var prefix = typeOf(sensor).toLowerCase() + '.';
+    return def.keys.some(function (key) { return key.indexOf(prefix) === 0; });
+  }
+
   var DETECTOR_FAULTS = { faultDetected: 'Fault', endOfLife: 'End of life' };
 
   function faultOf(detector, values) {
@@ -170,12 +185,12 @@
     function render(sensors) {
       var shown = null, loading = false, unplaced = false, unknown = [];
       sensors.forEach(function (sensor) {
-        if (!Object.keys(sensor.keys).length) {
+        if (!isPlaced(sensor)) {
           if (sensor.snapshot.status === 'loading') loading = true;
           else unplaced = true;
           return;
         }
-        if (!def.keys.some(function (key) { return sensor.keys[key]; })) return;
+        if (!mayFeed(sensor, def)) return;
         var reading = readingOf(sensor);
         if (reading.tone === IDLE) unknown.push(reading.label);
         shown = shown ? worse(shown, reading) : reading;
@@ -360,11 +375,13 @@
 
       var render = function () {
         var unplaced = sensors.filter(function (sensor) {
-          return sensor.snapshot.status !== 'loading' && !Object.keys(sensor.keys).length;
-        }).map(function (sensor) {
-          return sensor.name + ': ' + (safetyProblemOf(sensor.snapshot) || 'No value');
+          return sensor.snapshot.status !== 'loading' && !isPlaced(sensor);
         });
-        warning.textContent = unplaced.length ? unplaced.join(' · ') + '. Check the widget settings.' : '';
+        var missing = unplaced.filter(function (sensor) { return sensor.snapshot.status === 'missing'; });
+        var listed = unplaced.filter(function (sensor) { return missing.indexOf(sensor) < 0; }).concat(missing).map(function (sensor) {
+          return sensor.name + ': ' + (safetyProblemOf(sensor.snapshot) || 'No value');
+        }).join(' · ');
+        warning.textContent = missing.length ? listed + '. Check the widget settings.' : listed;
         warning.style.display = unplaced.length ? 'block' : 'none';
         pills.forEach(function (pill) { pill.render(sensors); });
       };

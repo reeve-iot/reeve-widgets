@@ -126,8 +126,12 @@ that is not known, and a normal state such as "Clear" or "Locked". A device that
 of unknown availability or without a value counts as not known, so it keeps its tiles off the normal state. An alert
 that such a device reported last stays, marked "(last known)". Between CO2 readings in the same band it shows the
 highest. A tile that is not in a normal state names the device. Beside an informational state or a fault it also names
-the devices whose state is not known. A tile with no sensor says "No sensor". When a bound
-device could not be read at all, so that the board cannot tell which tiles it belongs to, the board names it and no
+the devices whose state is not known. A tile with no sensor says "No sensor".
+
+Reeve sends no capabilities and no values for a device that is offline when the dashboard loads. The board then places
+it by its type: a `Lock` on the lock tile, a `SmokeCoDetector` on smoke and CO, a `GasDetector` on gas, and a `Sensor`
+on contact, presence, gas, leak and CO2. Those tiles name it and show no normal state. A device of another type has no
+tile. When a bound device is not found, failed to load or has no known type, the board names it above the tiles and no
 tile shows a normal state.
 
 A widget directory holds only `widget.json`, `reeve-widget.json` and `.js` files, with flat names and each at most

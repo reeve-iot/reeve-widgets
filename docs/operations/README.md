@@ -100,6 +100,8 @@ It also checks single widgets:
 - `safety-board` never shows a normal state for a sensor without a value, offline, silent, of unknown availability or
   never found, keeps an alert another sensor does not share, and keeps the lock tile off "Locked" while one lock is
   unknown;
+- `safety-board` places a device that was offline at load by its type, and asks for the widget settings only for a
+  missing device;
 - every widget with controls disables what the device cannot do;
 - `light-group` sends one brightness command per light, with a fade only where the light has one, sends nothing more
   after a declined one, follows the reported brightness, and leaves an offline light out of a command;

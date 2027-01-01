@@ -25,10 +25,10 @@ Fix: check that the device is reachable and that it applied the command.
 
 ### The safety board says "Unknown" on every tile
 
-Cause: a bound sensor could not be read, and the board cannot tell which tiles it belongs to. The board names it above
-the tiles.
+Cause: a bound device is deleted or could not be read, or it is offline or not reporting and of unknown type. The board
+cannot tell which tiles it belongs to, and names it above the tiles.
 
-Fix: remove the device from the widget's settings, or restore it.
+Fix: remove a deleted device from the widget's settings. Otherwise bring the device back online.
 
 ### Every command and watch on a device is denied
 

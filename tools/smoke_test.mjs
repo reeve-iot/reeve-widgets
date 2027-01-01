@@ -721,6 +721,40 @@ const EXTRA = {
       w.shows('A bound sensor: Not found. Check the widget settings.', 'Unknown');
       w.hides('Clear');
     },
+    'places a device that was offline at load by its type': async () => {
+      const bare = (type, options) => ({ id: 'x', name: 'Spare', type, values: {}, capabilities: [], availability: 'Offline', ...options });
+      const healthy = () => device('a', 'Hall', {
+        'lock.lockState': 'locked', 'sensor.contactOpen': false, 'sensor.occupancyDetected': false,
+        'smokecodetector.smokeDetected': false, 'smokecodetector.coDetected': false,
+        'gasdetector.gasDetected': false, 'sensor.leakDetected': false, 'sensor.co2': 800,
+      });
+      const tiles = ['Door lock', 'Door contact', 'Presence', 'Smoke', 'CO', 'Gas', 'Leak', 'CO₂'];
+      for (const [type, touched] of [
+        ['Lock', ['Door lock']],
+        ['SmokeCoDetector', ['Smoke', 'CO']],
+        ['GasDetector', ['Gas']],
+        ['Sensor', ['Door contact', 'Presence', 'Gas', 'Leak', 'CO₂']],
+        ['AlarmControlPanel', []],
+      ]) {
+        const w = await run('safety-board', { config: { sensors: ['a', 'x'] }, devices: [healthy(), bare(type)] });
+        const named = tiles.filter((tile) => w.all().some((n) => n.textContent === `${tile}Offline · Spare`));
+        assert.deepEqual(named, touched, `${type}: ${w.text()}`);
+        assert.equal(w.text().split('Offline · Spare').length - 1, touched.length, w.text());
+        w.hides('Unknown', 'Check the widget settings');
+      }
+    },
+    'asks for the settings only when a device is missing': async () => {
+      const unplaceable = { id: 'x', name: 'Spare', values: {}, capabilities: [] };
+      for (const [patch, shown] of [[{ availability: 'Offline' }, 'Spare: Offline'], [{ silent: true }, 'Spare: Not reporting']]) {
+        const w = await run('safety-board', { config: { sensors: ['x'] }, devices: [{ ...unplaceable, ...patch }] });
+        w.shows(shown, 'Unknown');
+        w.hides('Check the widget settings');
+      }
+      const both = await run('safety-board', {
+        config: { sensors: ['gone', 'x'] }, devices: [{ ...unplaceable, availability: 'Offline' }],
+      });
+      both.shows('Spare: Offline · A bound sensor: Not found. Check the widget settings.');
+    },
     'keeps an alert that another sensor does not share': async () => {
       const sensor = (id, name, smoke) => device(id, name, { 'smokecodetector.smokeDetected': smoke });
       const w = await run('safety-board', { config: { sensors: ['a', 'b'] }, devices: [sensor('a', 'Attic', true), sensor('b', 'Hall', false)] });
