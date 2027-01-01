@@ -148,8 +148,7 @@ without credentials.
 ## Upgrading
 
 An older Reeve without the SDK check does not refuse a 2.0.0 widget. It offers the update, installs it, and every
-such widget then shows only "This widget needs a newer version of Reeve.". So the widgets are published only after the
-Reeve release that provides SDK 1.20.0, and an administrator upgrades Reeve before updating them.
+such widget then shows only "This widget needs a newer version of Reeve." until Reeve is updated.
 
 A new widget version is a new OCI tag. A host offers it after the index lists it and the next sync of the index has
 run. Installed widgets keep running their installed copy until an administrator updates them from the Installed

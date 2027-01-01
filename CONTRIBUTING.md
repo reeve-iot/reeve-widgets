@@ -54,9 +54,7 @@ in `.coderabbit.yaml`.
 1. Move the `Unreleased` entries in `CHANGELOG.md` under a new heading `## [X.Y.Z] - YYYY-MM-DD`, and add the link
    reference `[X.Y.Z]: https://github.com/reeve-iot/reeve-widgets/releases/tag/vX.Y.Z` with the others at the end of
    the file.
-2. Check that the Reeve release which provides the SDK named in every `minSdkVersion` is out. For SDK 1.20.0: publish
-   only after it.
-3. Merge to `main`, then push the tag `vX.Y.Z`.
+2. Merge to `main`, then push the tag `vX.Y.Z`.
 
 The tag names the release, not a widget version: each widget keeps its own `version`. The release workflow
 (`.github/workflows/release.yml`) runs the checks, pushes every widget version that is not yet on `ghcr.io` as

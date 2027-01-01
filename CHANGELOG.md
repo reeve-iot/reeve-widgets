@@ -10,8 +10,8 @@ yet published.
 ### Changed
 
 - Every widget is 2.0.0 and uses the widget API in `window.reeve`. It needs a Reeve that provides Reeve SDK 1.20.0 or
-  later, and on an older one shows only "This widget needs a newer version of Reeve." Settings and bindings are
-  unchanged.
+  later. An older Reeve still installs the update, and the widget shows only "This widget needs a newer version of
+  Reeve." until Reeve is updated. Settings and bindings are unchanged.
 - Devices are shown by their names.
 - A device that is loading, offline, not reporting, missing or failed to load, and a lost connection, are shown as such
   instead of a value, and the controls are disabled. They are also disabled for a viewer who may not control the device.
