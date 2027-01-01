@@ -20,10 +20,15 @@ yet published.
   critical light asks for confirmation once. Its slider shows the brightness that the lights report.
 - A control that moved goes back when the command is refused, or when no new value arrives within ten seconds after
   the command was sent. It stays while a confirmation is open.
-- The widgets follow the light and dark theme of the dashboard.
+- The widgets follow the light or dark theme that Reeve sets on their frame.
 - `safety-board` shows "Clear", "Closed", "Dry" or "Locked" only when every sensor of that kind says so, names the
   device that does not, and shows the monitored room by name.
-- `energy-monitor` shows no total while one of its meters gives no reading.
+- `energy-monitor` shows no total while its main meter gives no reading. While an extra meter gives none, it shows the
+  sum of the others and names the one it left out.
+- `safety-board` shows a smoke, CO or gas detector that reports a fault or the end of its life, and names a sensor that
+  stopped reporting beside an informational reading.
+- Quick presses on the setpoint and volume buttons lose no step.
+- `light-group` keeps the brightness within each light's range.
 
 ### Fixed
 

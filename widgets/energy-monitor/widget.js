@@ -7,10 +7,10 @@
 
   function num(v) { return (typeof v === 'number' && isFinite(v)) ? v : null; }
 
-  document.documentElement.style.colorScheme = 'light dark';
   root.style.font = '13px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
   root.style.padding = '12px';
   root.style.color = 'CanvasText';
+  root.style.background = 'Canvas';
 
   if (!window.reeve) {
     root.textContent = 'This widget needs a newer version of Reeve.';
@@ -108,23 +108,24 @@
     root.appendChild(wrap);
 
     function renderHeadline() {
-      var total = 0, complete = true, gaps = [];
+      var total = 0, loading = false, missing = [];
       Object.keys(meters).forEach(function (id) {
         var meter = meters[id];
-        if (meter.watts === null) {
-          complete = false;
-          if (meter.problem !== 'Loading…') gaps.push(meter.name + ': ' + (meter.problem || 'No reading'));
-        } else total += meter.watts;
+        if (meter.watts !== null) total += meter.watts;
+        else if (meter.problem === 'Loading…') loading = true;
+        else missing.push({ id: id, name: meter.name, why: meter.problem || 'No reading' });
       });
-      gapNote.textContent = gaps.join(' · ');
-      gapNote.style.display = gaps.length ? 'block' : 'none';
+      var shown = !loading && meters[meterId].watts !== null;
+      gapNote.textContent = missing.map(function (meter) {
+        return shown ? 'without ' + meter.name + ' (' + meter.why + ')' : meter.name + ': ' + meter.why;
+      }).join(' · ');
+      gapNote.style.display = missing.length ? 'block' : 'none';
 
-      var hot = complete && total > warnAbove;
+      var hot = shown && total > warnAbove;
       valueText.style.color = hot ? AMBER : 'CanvasText';
       warnNote.style.display = hot ? 'block' : 'none';
       warnNote.textContent = hot ? 'High draw — above ' + fmt(warnAbove, 0) + ' W' : '';
-      if (!complete) { valueText.textContent = '—'; return; }
-      valueText.textContent = fmt(unit === 'kW' ? total / 1000 : total, unit === 'kW' ? 2 : 0);
+      valueText.textContent = !shown ? '—' : fmt(unit === 'kW' ? total / 1000 : total, unit === 'kW' ? 2 : 0);
     }
 
     function reading(values, keys) {

@@ -26,7 +26,7 @@ Reeve requires only `id`, `version` and `displayName`. `tools/validate.py` also 
 | `configSchema` | optional | optional | JSON Schema (draft 7) of the per-instance settings. The root must be `"type": "object"`. The host renders a form from it, with pickers for the formats `device-id`, `room-id`, `color` and `duration` (seconds) |
 | `dataBindings` | optional | required | Array of `{ name, type, required, capability? }`. `type` is one of `Device`, `DeviceList`, `Room`, `UtilityMeter`, `Scene`, `Number`, `String`. The selection is merged into the config as `config[name]`; a `DeviceList` selection is an array of device ids |
 | `capabilities` | optional | required, non-empty | Subset of `realtime`, `history-query`, `action-execute`. The host refuses `watch`, `query` or `act` without the matching capability |
-| `minSdkVersion` | optional | required | Lowest Reeve SDK version the widget needs. It gives the widget `window.reeve`. A Reeve with an older SDK, or another major version, refuses to install or update to it |
+| `minSdkVersion` | optional | required | Lowest Reeve SDK version the widget needs. It gives the widget `window.reeve`. A Reeve that checks it refuses to install or update to the widget when its SDK is older or of another major version. An older Reeve does not, see [Upgrading](#upgrading) |
 | `minBackendVersion` | optional | refused | May not stand beside `minSdkVersion` |
 | `tags` | optional | optional | Gallery tags. When absent, the generated entry uses the category |
 
@@ -86,10 +86,17 @@ test fails it. It checks that every widget:
   after a sent command that brings no new value;
 - shows a device that is offline, not reporting, missing or failed as such, without its old value, and a lost
   connection too;
-- disables its controls for an offline or deleted device and for a viewer who may not control it.
+- disables its controls for an offline or deleted device and for a viewer who may not control it;
+- leaves `color-scheme` as Reeve set it, in both themes, and puts a `Canvas` background under its root.
 
 It also checks single widgets:
 
+- every slider follows the device again after a drag that ends where it began, and sends nothing once disabled;
+- quick presses on `climate-comfort` and on the volume buttons of `media-remote` lose no step;
+- `safety-board` does not read a faulty or worn out detector as clear, and names a sensor that stopped reporting beside
+  an informational reading;
+- `light-group` keeps the brightness within each light's range, and the active "Off" of `climate-comfort` has a contrast
+  of at least 4.5;
 - `safety-board` never shows a normal state for a sensor without a value, offline, silent, of unknown availability or
   never found, keeps an alert another sensor does not share, and keeps the lock tile off "Locked" while one lock is
   unknown;
@@ -98,7 +105,7 @@ It also checks single widgets:
   after a declined one, follows the reported brightness, and leaves an offline light out of a command;
 - `energy-monitor` shows no total of the other meters when the main meter is gone;
 - `climate-comfort` and `media-remote` show no value that was not reported;
-- `energy-monitor` shows no total while a meter gives no reading;
+- `energy-monitor` leaves out an extra meter that gives no reading and names it, with the high-draw warning kept;
 - `energy-monitor` sends one history request per power key, for the last 24 hours with a limit of 1000, and none for
   an energy key before it has a live value. Once it does, the widget sends one request for that key, for the newest
   sample that is between 24 hours and 8 days old, and repeats it every 15 minutes;
@@ -139,6 +146,10 @@ A new package on `ghcr.io` starts private. Make each widget package public once,
 without credentials.
 
 ## Upgrading
+
+An older Reeve without the SDK check does not refuse a 2.0.0 widget. It offers the update, installs it, and every
+such widget then shows only "This widget needs a newer version of Reeve.". So the widgets are published only after the
+Reeve release that provides SDK 1.20.0, and an administrator upgrades Reeve before updating them.
 
 A new widget version is a new OCI tag. A host offers it after the index lists it and the next sync of the index has
 run. Installed widgets keep running their installed copy until an administrator updates them from the Installed

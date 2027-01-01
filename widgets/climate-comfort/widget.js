@@ -7,10 +7,10 @@
 
   function num(v) { return (typeof v === 'number' && isFinite(v)) ? v : null; }
 
-  document.documentElement.style.colorScheme = 'light dark';
   root.style.font = '13px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
   root.style.padding = '12px';
   root.style.color = 'CanvasText';
+  root.style.background = 'Canvas';
 
   if (!window.reeve) {
     root.textContent = 'This widget needs a newer version of Reeve.';
@@ -51,8 +51,8 @@
   }
 
   function optimistic(read, render) {
-    var wanted = null, before = null, timer = null, sent = 0;
-    function forget() { wanted = null; clearTimeout(timer); }
+    var wanted = null, before = null, timer = null, sent = 0, onTheWay = [];
+    function forget() { wanted = null; onTheWay = []; clearTimeout(timer); }
     function arm() {
       clearTimeout(timer);
       timer = setTimeout(function () { forget(); render(); }, SETTLE_MS);
@@ -60,19 +60,28 @@
     return {
       value: function () {
         var live = read();
-        if (wanted !== null && (live === wanted || live !== before)) forget();
+        if (wanted !== null && live !== before) {
+          var own = onTheWay.indexOf(live);
+          if (own >= 0 && own < onTheWay.length - 1) {
+            onTheWay.splice(0, own + 1);
+            before = live;
+          } else forget();
+        } else if (wanted === live && onTheWay.length < 2) forget();
         return wanted === null ? live : wanted;
       },
       move: function (next, send, failed) {
         var mine = ++sent;
         before = read();
         wanted = next;
+        onTheWay.push(next);
         clearTimeout(timer);
         render();
         send().then(function () {
           if (mine === sent && wanted !== null) arm();
         }, function (err) {
-          if (mine === sent) { forget(); render(); }
+          if (mine === sent) forget();
+          else if (onTheWay.indexOf(next) >= 0) onTheWay.splice(onTheWay.indexOf(next), 1);
+          render();
           failed(err);
         });
       }
@@ -84,7 +93,7 @@
     { label: 'Heat', token: 'heat', color: '#e8590c' },
     { label: 'Cool', token: 'cool', color: '#1c7ed6' },
     { label: 'Auto', token: 'auto', color: '#2f9e44' },
-    { label: 'Off',  token: 'system_off', color: MUTED }
+    { label: 'Off',  token: 'system_off', color: 'light-dark(#5f6368, #c3c7cf)', ink: 'light-dark(#fff, #16171a)' }
   ];
 
   window.reeve.connect().then(function (widget) {
@@ -225,7 +234,7 @@
         var entry = modeButtons[token];
         var on = token === active;
         entry.node.style.background = on ? entry.def.color : SURFACE;
-        entry.node.style.color = on ? '#fff' : 'CanvasText';
+        entry.node.style.color = on ? entry.def.ink || '#fff' : 'CanvasText';
         setEnabled(entry.node, usable('climate.mode', token));
       });
     }

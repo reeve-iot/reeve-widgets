@@ -10,10 +10,10 @@
     return Math.max(0, Math.min(100, v));
   }
 
-  document.documentElement.style.colorScheme = 'light dark';
   root.style.font = '13px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
   root.style.padding = '12px';
   root.style.color = 'CanvasText';
+  root.style.background = 'Canvas';
 
   if (!window.reeve) {
     root.textContent = 'This widget needs a newer version of Reeve.';
@@ -46,6 +46,12 @@
     return true;
   }
 
+  function onRelease(slider, release) {
+    ['pointerup', 'pointercancel', 'blur'].forEach(function (type) {
+      slider.addEventListener(type, function () { setTimeout(release, 0); });
+    });
+  }
+
   function setEnabled(node, enabled) {
     node.disabled = !enabled;
     node.style.opacity = enabled ? '1' : '0.45';
@@ -53,8 +59,8 @@
   }
 
   function optimistic(read, render) {
-    var wanted = null, before = null, timer = null, sent = 0;
-    function forget() { wanted = null; clearTimeout(timer); }
+    var wanted = null, before = null, timer = null, sent = 0, onTheWay = [];
+    function forget() { wanted = null; onTheWay = []; clearTimeout(timer); }
     function arm() {
       clearTimeout(timer);
       timer = setTimeout(function () { forget(); render(); }, SETTLE_MS);
@@ -62,19 +68,28 @@
     return {
       value: function () {
         var live = read();
-        if (wanted !== null && (live === wanted || live !== before)) forget();
+        if (wanted !== null && live !== before) {
+          var own = onTheWay.indexOf(live);
+          if (own >= 0 && own < onTheWay.length - 1) {
+            onTheWay.splice(0, own + 1);
+            before = live;
+          } else forget();
+        } else if (wanted === live && onTheWay.length < 2) forget();
         return wanted === null ? live : wanted;
       },
       move: function (next, send, failed) {
         var mine = ++sent;
         before = read();
         wanted = next;
+        onTheWay.push(next);
         clearTimeout(timer);
         render();
         send().then(function () {
           if (mine === sent && wanted !== null) arm();
         }, function (err) {
-          if (mine === sent) { forget(); render(); }
+          if (mine === sent) forget();
+          else if (onTheWay.indexOf(next) >= 0) onTheWay.splice(onTheWay.indexOf(next), 1);
+          render();
           failed(err);
         });
       }
@@ -210,7 +225,13 @@
       }
 
       slider.addEventListener('input', function () { dragging = true; });
+      function letGo() {
+        dragging = false;
+        renderSlider();
+      }
+      onRelease(slider, letGo);
       slider.addEventListener('change', function () {
+        if (slider.disabled) { letGo(); return; }
         dragging = false;
         var pct = Number(slider.value);
         position.move(pct, function () { return send('cover.position', pct); }, failed('cover.position', pct));

@@ -3,10 +3,10 @@
   var root = document.getElementById('root');
   function el(tag, props, children) { var n = document.createElement(tag); if (props) Object.keys(props).forEach(function(k){ if (k === 'style') Object.assign(n.style, props[k]); else if (k === 'class') n.className = props[k]; else if (k.indexOf('on') === 0 && typeof props[k] === 'function') n.addEventListener(k.slice(2).toLowerCase(), props[k]); else if (k === 'text') n.textContent = props[k]; else n.setAttribute(k, props[k]); }); (children||[]).forEach(function(c){ n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); }); return n; }
   function fmt(n, dp) { return (typeof n === 'number') ? n.toFixed(dp == null ? 0 : dp) : '—'; }
-  document.documentElement.style.colorScheme = 'light dark';
   root.style.font = '13px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
   root.style.padding = '12px';
   root.style.color = 'CanvasText';
+  root.style.background = 'Canvas';
 
   if (!window.reeve) {
     root.textContent = 'This widget needs a newer version of Reeve.';
@@ -19,6 +19,12 @@
   var MUTED = 'light-dark(#5f6368, #a9adb5)';
   var LINE = 'light-dark(#ddd, #45474e)';
   var SURFACE = 'light-dark(#fff, #26282d)';
+
+  function within(range, n) {
+    if (typeof range.min === 'number' && n < range.min) return range.min;
+    if (typeof range.max === 'number' && n > range.max) return range.max;
+    return n;
+  }
 
   function clampPct(n) { return Math.max(0, Math.min(100, Math.round(n))); }
 
@@ -44,6 +50,12 @@
     return true;
   }
 
+  function onRelease(slider, release) {
+    ['pointerup', 'pointercancel', 'blur'].forEach(function (type) {
+      slider.addEventListener(type, function () { setTimeout(release, 0); });
+    });
+  }
+
   function setEnabled(node, enabled) {
     node.disabled = !enabled;
     node.style.opacity = enabled ? '1' : '0.45';
@@ -51,8 +63,8 @@
   }
 
   function optimistic(read, render) {
-    var wanted = null, before = null, timer = null, sent = 0;
-    function forget() { wanted = null; clearTimeout(timer); }
+    var wanted = null, before = null, timer = null, sent = 0, onTheWay = [];
+    function forget() { wanted = null; onTheWay = []; clearTimeout(timer); }
     function arm() {
       clearTimeout(timer);
       timer = setTimeout(function () { forget(); render(); }, SETTLE_MS);
@@ -60,19 +72,28 @@
     return {
       value: function () {
         var live = read();
-        if (wanted !== null && (live === wanted || live !== before)) forget();
+        if (wanted !== null && live !== before) {
+          var own = onTheWay.indexOf(live);
+          if (own >= 0 && own < onTheWay.length - 1) {
+            onTheWay.splice(0, own + 1);
+            before = live;
+          } else forget();
+        } else if (wanted === live && onTheWay.length < 2) forget();
         return wanted === null ? live : wanted;
       },
       move: function (next, send, failed) {
         var mine = ++sent;
         before = read();
         wanted = next;
+        onTheWay.push(next);
         clearTimeout(timer);
         render();
         send().then(function () {
           if (mine === sent && wanted !== null) arm();
         }, function (err) {
-          if (mine === sent) { forget(); render(); }
+          if (mine === sent) forget();
+          else if (onTheWay.indexOf(next) >= 0) onTheWay.splice(onTheWay.indexOf(next), 1);
+          render();
           failed(err);
         });
       }
@@ -89,7 +110,7 @@
 
     root.style.borderLeft = '3px solid ' + accent;
     root.style.borderRadius = '6px';
-    root.style.background = 'color-mix(in srgb, ' + accent + ' 4%, transparent)';
+    root.style.background = 'color-mix(in srgb, ' + accent + ' 4%, Canvas)';
 
     root.textContent = '';
 
@@ -180,13 +201,19 @@
       dragging = true;
       brightVal.textContent = slider.value + '%';
     });
+    function letGo() {
+      dragging = false;
+      renderSlider();
+    }
+    onRelease(slider, letGo);
     slider.addEventListener('change', function () {
+      if (slider.disabled) { letGo(); return; }
       dragging = false;
       var pct = clampPct(parseInt(slider.value, 10));
       var targets = able('light.brightness');
       brightness.move(pct, function () {
         return Promise.all(targets.map(function (l) {
-          var values = { 'light.brightness': pct };
+          var values = { 'light.brightness': within(capabilityOf(l.device, 'light.brightness'), pct) };
           if (can(l.device, 'light.transition', transition)) values['light.transition'] = transition;
           return send(l, values).then(function () { return true; }, function (err) {
             widget.log('warn', 'light.brightness failed for ' + l.name + ': ' + err.message);

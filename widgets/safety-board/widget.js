@@ -5,10 +5,10 @@
   function el(tag, props, children) { var n = document.createElement(tag); if (props) Object.keys(props).forEach(function (k) { if (k === 'style') Object.assign(n.style, props[k]); else if (k === 'class') n.className = props[k]; else if (k.indexOf('on') === 0 && typeof props[k] === 'function') n.addEventListener(k.slice(2).toLowerCase(), props[k]); else if (k === 'text') n.textContent = props[k]; else n.setAttribute(k, props[k]); }); (children || []).forEach(function (c) { n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); }); return n; }
   function fmt(n, dp) { return (typeof n === 'number') ? n.toFixed(dp == null ? 0 : dp) : '—'; }
 
-  document.documentElement.style.colorScheme = 'light dark';
   root.style.font = '13px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
   root.style.padding = '12px';
   root.style.color = 'CanvasText';
+  root.style.background = 'Canvas';
 
   if (!window.reeve) {
     root.textContent = 'This widget needs a newer version of Reeve.';
@@ -49,6 +49,7 @@
   var OK = { bg: 'light-dark(#e7f5ec, #143321)', fg: 'light-dark(#1b6b3a, #7fd6a0)', dot: '#22a559' };
   var ALERT = { bg: 'light-dark(#fdeaea, #42191b)', fg: 'light-dark(#a31515, #ff9c9c)', dot: '#e23b3b' };
   var INFO = { bg: 'light-dark(#eaf1fb, #152a45)', fg: 'light-dark(#1b4f8a, #9cc3ff)', dot: '#3b7de2' };
+  var FAULT = { bg: 'light-dark(#fff3da, #3b2d0c)', fg: 'light-dark(#8a5d0a, #f2c66d)', dot: '#d97706' };
   var IDLE = { bg: 'light-dark(#f1f1f3, #2c2d33)', fg: 'light-dark(#5a5a63, #b4b4bf)', dot: '#a0a0aa' };
 
   var LOCK_STATES = {
@@ -91,9 +92,9 @@
       if (typeof v !== 'boolean') return null;
       return v ? { label: 'Occupied', tone: INFO } : { label: 'Clear', tone: OK };
     } },
-    { keys: ['smokecodetector.smokeDetected'], icon: '🔥', name: 'Smoke', render: boolHazard('Smoke!', 'Clear') },
-    { keys: ['smokecodetector.coDetected'], icon: '☢️', name: 'CO', render: boolHazard('CO!', 'Clear') },
-    { keys: ['gasdetector.gasDetected', 'sensor.gasDetected'], icon: '💨', name: 'Gas', render: boolHazard('Gas!', 'Clear') },
+    { keys: ['smokecodetector.smokeDetected'], icon: '🔥', name: 'Smoke', render: boolHazard('Smoke!', 'Clear'), detector: 'smokecodetector' },
+    { keys: ['smokecodetector.coDetected'], icon: '☢️', name: 'CO', render: boolHazard('CO!', 'Clear'), detector: 'smokecodetector' },
+    { keys: ['gasdetector.gasDetected', 'sensor.gasDetected'], icon: '💨', name: 'Gas', render: boolHazard('Gas!', 'Clear'), detector: 'gasdetector' },
     { keys: ['sensor.leakDetected'], icon: '💧', name: 'Leak', render: boolHazard('Leak!', 'Dry') },
     { keys: ['sensor.co2'], icon: '🌫️', name: 'CO₂', render: function (v) {
       if (typeof v !== 'number' || !isFinite(v)) return null;
@@ -102,7 +103,14 @@
     } }
   ];
 
-  var SEVERITY = [OK, IDLE, INFO, ALERT];
+  var SEVERITY = [OK, IDLE, INFO, FAULT, ALERT];
+
+  var DETECTOR_FAULTS = { faultDetected: 'Fault', endOfLife: 'End of life' };
+
+  function faultOf(detector, values) {
+    var wrong = Object.keys(DETECTOR_FAULTS).filter(function (key) { return values[detector + '.' + key] === true; });
+    return wrong.length ? { label: wrong.map(function (key) { return DETECTOR_FAULTS[key]; }).join(', '), tone: FAULT } : null;
+  }
 
   function boolHazard(alertLabel, okLabel) {
     return function (v) {
@@ -149,7 +157,8 @@
       var readings = snapshot.status === 'ready'
         ? def.keys.map(function (key) { return def.render(snapshot.value.values[key]); }).filter(Boolean)
         : [];
-      var current = readings.length ? readings.reduce(worse) : null;
+      var fault = snapshot.status === 'ready' && def.detector ? faultOf(def.detector, snapshot.value.values) : null;
+      var current = readings.concat(fault || []).reduce(function (a, b) { return a ? worse(a, b) : b; }, null);
       var problem = safetyProblemOf(snapshot);
       var shown;
       if (!problem) shown = current || { label: 'No value', tone: IDLE };
@@ -160,7 +169,7 @@
     }
 
     function render(sensors) {
-      var shown = null, loading = false, unplaced = false;
+      var shown = null, loading = false, unplaced = false, unknown = [];
       sensors.forEach(function (sensor) {
         if (!Object.keys(sensor.keys).length) {
           if (sensor.snapshot.status === 'loading') loading = true;
@@ -169,8 +178,12 @@
         }
         if (!def.keys.some(function (key) { return sensor.keys[key]; })) return;
         var reading = readingOf(sensor);
+        if (reading.tone === IDLE) unknown.push(reading.label);
         shown = shown ? worse(shown, reading) : reading;
       });
+      if (shown && (shown.tone === INFO || shown.tone === FAULT) && unknown.length) {
+        shown = { label: [shown.label].concat(unknown).join(', '), tone: shown.tone };
+      }
       if (!shown || shown.tone === OK) {
         if (loading) shown = { label: 'Waiting…', tone: IDLE };
         else if (unplaced) shown = { label: 'Unknown', tone: IDLE };

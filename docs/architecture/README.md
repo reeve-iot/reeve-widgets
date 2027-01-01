@@ -86,18 +86,23 @@ lights report.
 
 A control that moves at once, such as a slider or a setpoint, keeps the wanted value while `act` is pending, also while
 the resident is being asked to confirm. It goes back to what the device reports when `act` rejects, and when `act` has
-resolved and no new value arrived within ten seconds, because `watch` calls only when something changed.
+resolved and no new value arrived within ten seconds, because `watch` calls only when something changed. A report of
+a value that the widget sent earlier, with a later command still on the way, does not take the wanted value back.
+
+A slider follows the device again when the pointer is released or the slider loses focus, also after a drag that ends
+where it began, and it sends nothing once it is disabled.
 
 When a value can live under two keys, the widget reads both and uses whichever the device reports: `energy-monitor`
 reads `sensor.power` and `outlet.power.power`, and `safety-board` reads `gasdetector.gasDetected` and
 `sensor.gasDetected` for gas and `sensor.occupancyDetected` and `sensor.presenceDetected` for presence.
-`energy-monitor` shows no total while one of its meters gives no reading.
+`energy-monitor` shows no total while its main meter gives no reading. While an extra meter gives none, it shows the
+sum of the others and names the meter it left out.
 
 Units follow the canonical contract. Canonical energy is in watt-hours, so a kWh display divides by 1000.
 
 A composite command is rejected as a whole when the device cannot control one of its parts. `light-group` therefore
 adds `light.transition` to a brightness command only for a light that lists it, so each change is one command per
-light, and a critical light asks once.
+light, and a critical light asks once. The brightness is kept within each light's own range.
 
 Arming or disarming the alarm on `safety-board` takes two taps. The first tap turns the button into "Confirm Arm
 away?", "Confirm Arm home?" or "Confirm Disarm?" for three seconds, and only a second tap in that time sends the
@@ -106,19 +111,22 @@ command. The host adds its own confirmation for writes to critical capabilities.
 
 With nothing bound, a widget shows a hint to configure it and does not throw.
 
-A widget declares `color-scheme: light dark` and colours with `light-dark()` or system colours, so it follows the
-dashboard's theme.
+A widget never sets `color-scheme`: Reeve sets it on the frame to the theme of the dashboard, before `connect()`
+resolves and again when the resident switches it. The widget colours with `light-dark()` or system colours and puts a
+`Canvas` background under its root, so its text stays readable.
 
 A `Room` or `Scene` binding gives the widget an id and nothing more, because the API has no operation to read rooms
 or activate a scene. `safety-board` shows the name of its monitored room when one of its bound devices is in that
 room, and nothing otherwise.
 
 `safety-board` combines every bound sensor device. A tile shows the most severe state any device gives. From most to
-least severe: an alert such as "Smoke!" or "Unlocked", an informational state such as "Occupied" or "Locking…", a state
+least severe: an alert such as "Smoke!" or "Unlocked", a detector that reports a fault or the end of its life, an
+informational state such as "Occupied" or "Locking…", a state
 that is not known, and a normal state such as "Clear" or "Locked". A device that is offline, not reporting, not found,
 of unknown availability or without a value counts as not known, so it keeps its tiles off the normal state. An alert
 that such a device reported last stays, marked "(last known)". Between CO2 readings in the same band it shows the
-highest. A tile that is not in a normal state names the device. A tile with no sensor says "No sensor". When a bound
+highest. A tile that is not in a normal state names the device. Beside an informational state or a fault it also names
+the devices whose state is not known. A tile with no sensor says "No sensor". When a bound
 device could not be read at all, so that the board cannot tell which tiles it belongs to, the board names it and no
 tile shows a normal state.
 

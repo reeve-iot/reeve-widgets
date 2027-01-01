@@ -6,7 +6,7 @@
   "bundleFiles": [
     "widget.js"
   ],
-  "checksum": "sha256:3a66dac914fd9bdcba33a02c9bcda60857a276594eb940115d8bd2d87eac7d96",
+  "checksum": "sha256:cf59c679feefd96bfbe8898b75d52d60db37415108f2503997b271513b26cfbc",
   "tags": [
     "climate",
     "thermostat",

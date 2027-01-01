@@ -75,14 +75,13 @@ function nodes(node) {
   return [node, ...(node._children || []).flatMap(nodes)];
 }
 
-async function run(id, { config = {}, devices = [], history, reeve, adapt = (widget) => widget, withoutReeve = false } = {}) {
+async function run(id, { config = {}, devices = [], history, scheme, adapt = (widget) => widget, withoutReeve = false } = {}) {
   const manifest = manifestOf(id);
   const mock = createMockReeve({ manifest, config, devices, history });
   const document = makeDocument();
   const clock = makeClock();
-  const window = withoutReeve ? {} : {
-    reeve: reeve ?? { connect: async () => adapt(await mock.reeve.connect()) },
-  };
+  if (scheme) document.documentElement.style.colorScheme = scheme;
+  const window = withoutReeve ? {} : { reeve: { connect: async () => adapt(await mock.reeve.connect()) } };
   const sandbox = { window, document, setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout };
   vm.createContext(sandbox);
   vm.runInContext(fs.readFileSync(path.join(WIDGETS, id, 'widget.js'), 'utf8'), sandbox, { filename: id });
@@ -116,6 +115,22 @@ async function run(id, { config = {}, devices = [], history, reeve, adapt = (wid
       for (const part of unexpected) assert.ok(!text().includes(part), `still shows "${part}": ${text()}`);
     },
     click: async (label, index) => fire(button(label, index), 'click'),
+    slide: async (value, release, index) => {
+      const node = slider(index);
+      node.value = String(value);
+      await fire(node, 'input');
+      if (release) {
+        await fire(node, release);
+        await clock.advance(0);
+      }
+    },
+    changeWhileDisabled: async (value, index) => {
+      const node = slider(index);
+      assert.equal(node.disabled, true, 'the slider is not disabled');
+      node.value = String(value);
+      for (const listener of node._listeners) if (listener.type === 'change') listener.fn({ target: node });
+      await settle();
+    },
     drag: async (value, index) => {
       const node = slider(index);
       if (node.disabled) return;
@@ -287,6 +302,16 @@ const CHECKS = {
     const w = await start(id, { withoutReeve: true });
     assert.equal(w.text(), NEEDS_NEWER_REEVE);
   },
+  'leaves the colour scheme to Reeve': async (id, spec) => {
+    for (const scheme of ['light', 'dark']) {
+      for (const withoutReeve of [false, true]) {
+        const w = await start(id, { scheme, withoutReeve });
+        w.shows(...(withoutReeve ? [NEEDS_NEWER_REEVE] : spec.first));
+        assert.equal(w.document.documentElement.style.colorScheme, scheme, 'the widget overwrote the colour scheme');
+        assert.match(String(w.document.root.style.background), /Canvas/, 'no Canvas background under the text');
+      }
+    }
+  },
   'nothing bound': async (id) => {
     const w = await run(id);
     w.shows('Configure this widget');
@@ -405,8 +430,64 @@ function counting() {
   return { calls, adapt: (widget) => ({ ...widget, act: (action) => { calls.push(action); return widget.act(action); } }) };
 }
 
+function followsAfterRelease(id, { key, reported, shown }) {
+  return async () => {
+    for (const release of ['pointerup', 'pointercancel', 'blur']) {
+      const w = await start(id);
+      const before = w.slider().value;
+      await w.slide(before, undefined);
+      await w.update('a', { values: { [key]: reported } });
+      assert.equal(w.slider().value, before, 'the slider moved under the finger');
+      await w.slide(before, release);
+      assert.equal(w.slider().value, shown, `the slider stayed frozen after ${release}`);
+      assert.deepEqual(w.sent(), []);
+    }
+  };
+}
+
+function ignoresChangeWhenDisabled(id) {
+  return async () => {
+    const w = await start(id);
+    await w.slide(90, undefined);
+    for (const { id: deviceId } of WIDGET_CASES[id].devices()) await w.update(deviceId, { availability: 'Offline' });
+    await w.changeWhileDisabled(90);
+    assert.deepEqual(w.sent(), []);
+    assert.notEqual(w.slider().value, '90');
+  };
+}
+
+function contrast(a, b) {
+  const luminance = (hex) => {
+    const digits = hex.length === 4 ? [...hex.slice(1)].map((d) => d + d) : hex.slice(1).match(/../g);
+    const [r, g, bl] = digits.map((d) => parseInt(d, 16) / 255)
+      .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+  return (high + 0.05) / (low + 0.05);
+}
+
+const inScheme = (colour, scheme) => {
+  const pair = colour.match(/^light-dark\((#\w+), (#\w+)\)$/);
+  return pair ? pair[scheme === 'light' ? 1 : 2] : colour;
+};
+
 const EXTRA = {
   'light-group': {
+    'follows the lights again after a drag that ends where it began':
+      followsAfterRelease('light-group', { key: 'light.brightness', reported: 20, shown: '50' }),
+    'ignores the change of a disabled slider': ignoresChangeWhenDisabled('light-group'),
+    'keeps each light within its own brightness range': async () => {
+      const ranged = (id, min, max) => {
+        const lamp = light(id, id, 50);
+        Object.assign(lamp.capabilities.find((c) => c.key === 'light.brightness'), { min, max });
+        return lamp;
+      };
+      const w = await run('light-group', { config: { lights: ['a', 'b'] }, devices: [ranged('a', 10, 100), ranged('b', 0, 60)] });
+      await w.drag(90);
+      await w.drag(2);
+      assert.deepEqual(w.sent().map((c) => [c.deviceId, c.values['light.brightness']]), [['a', 90], ['b', 60], ['a', 10], ['b', 2]]);
+    },
     'sends one brightness command per light, with a fade only where the light has one': async () => {
       const plain = device('b', 'Plain lamp', { 'light.isOn': true, 'light.brightness': 80 });
       const { calls, adapt } = counting();
@@ -457,6 +538,36 @@ const EXTRA = {
     },
   },
   'climate-comfort': {
+    'loses no step to the report of an earlier press': async () => {
+      const w = await start('climate-comfort');
+      const report = (value) => w.update('a', { values: { 'climate.targetTemperature': value } });
+      await w.click('Increase setpoint');
+      await w.click('Increase setpoint');
+      await report(22.5);
+      w.shows('23.0');
+      await w.click('Increase setpoint');
+      w.shows('23.5');
+      await report(18);
+      w.shows('18.0');
+    },
+    'keeps a step back to the reported value while the first step is on the way': async () => {
+      const w = await start('climate-comfort');
+      const report = (value) => w.update('a', { values: { 'climate.targetTemperature': value } });
+      await w.click('Increase setpoint');
+      await w.click('Decrease setpoint');
+      await report(22.5);
+      w.shows('22.0');
+      w.hides('22.5');
+    },
+    'keeps the active "Off" readable in both colour schemes': async () => {
+      const w = await start('climate-comfort');
+      await w.click('Off');
+      const { background, color } = w.button('Off').style;
+      for (const scheme of ['light', 'dark']) {
+        const ratio = contrast(inScheme(color, scheme), inScheme(background, scheme));
+        assert.ok(ratio >= 4.5, `contrast ${ratio.toFixed(2)} in ${scheme}`);
+      }
+    },
     'disables what the thermostat cannot do': async () => {
       const thermostat = device('a', 'Hall', { 'climate.targetTemperature': 22, 'climate.mode': 'heat' },
         { readOnly: ['climate.targetTemperature'] });
@@ -486,6 +597,20 @@ const EXTRA = {
     },
   },
   'media-remote': {
+    'follows the player again after a drag that ends where it began':
+      followsAfterRelease('media-remote', { key: 'mediaplayer.volume', reported: 20, shown: '20' }),
+    'ignores the change of a disabled slider': ignoresChangeWhenDisabled('media-remote'),
+    'loses no volume step to the report of an earlier press': async () => {
+      const w = await start('media-remote');
+      await w.click('Volume up');
+      await w.click('Volume up');
+      await w.update('a', { values: { 'mediaplayer.volume': 40 } });
+      w.shows('Vol 45');
+      await w.click('Volume up');
+      w.shows('Vol 50');
+      await w.update('a', { values: { 'mediaplayer.volume': 12 } });
+      w.shows('Vol 12');
+    },
     'disables what the player cannot do': async () => {
       const w = await run('media-remote', {
         config: { player: 'a' }, devices: [device('a', 'Radio', { 'mediaplayer.state': 'playing', 'mediaplayer.volume': 35 })],
@@ -507,6 +632,9 @@ const EXTRA = {
     },
   },
   'covers-blinds': {
+    'follows the cover again after a drag that ends where it began':
+      followsAfterRelease('covers-blinds', { key: 'cover.position', reported: 20, shown: '20' }),
+    'ignores the change of a disabled slider': ignoresChangeWhenDisabled('covers-blinds'),
     'disables what the cover cannot do': async () => {
       const w = await run('covers-blinds', {
         config: { covers: ['a'] }, devices: [device('a', 'Awning', { 'cover.position': 42 })],
@@ -519,6 +647,34 @@ const EXTRA = {
     },
   },
   'safety-board': {
+    'never reads a faulty or worn out detector as clear': async () => {
+      for (const [detector, clear, tiles] of [
+        ['smokecodetector', { 'smokecodetector.smokeDetected': false, 'smokecodetector.coDetected': false }, 2],
+        ['gasdetector', { 'gasdetector.gasDetected': false }, 1],
+      ]) {
+        for (const [key, label] of [['faultDetected', 'Fault'], ['endOfLife', 'End of life']]) {
+          const w = await run('safety-board', {
+            config: { sensors: ['a'] }, devices: [device('a', 'Attic', { ...clear, [`${detector}.${key}`]: true })],
+          });
+          assert.equal(w.text().split(`${label} · Attic`).length - 1, tiles, `${detector}.${key}: ${w.text()}`);
+          w.hides('Clear');
+        }
+      }
+    },
+    'shows an alarm over the fault of another detector': async () => {
+      const smoke = (id, name, values) => device(id, name, { 'smokecodetector.smokeDetected': false, ...values });
+      const w = await run('safety-board', {
+        config: { sensors: ['a', 'b'] },
+        devices: [smoke('a', 'Attic', { 'smokecodetector.faultDetected': true }), smoke('b', 'Hall', { 'smokecodetector.smokeDetected': true })],
+      });
+      w.shows('Smoke! · Hall');
+    },
+    'names a silent sensor beside an informational reading': async () => {
+      const air = (id, name, ppm) => device(id, name, { 'sensor.co2': ppm, 'sensor.occupancyDetected': true });
+      const w = await run('safety-board', { config: { sensors: ['a', 'b'] }, devices: [air('a', 'Office', 1200), air('b', 'Bedroom', 500)] });
+      await w.update('b', { silent: true });
+      w.shows('1200 ppm · Office, Not reporting · Bedroom', 'Occupied · Office, Not reporting · Bedroom');
+    },
     'disables what the panel cannot do': async () => {
       const panel = device('p', 'Alarm', { 'alarmcontrolpanel.state': 'disarmed' });
       panel.capabilities[0].allowedTokens = ['disarmed', 'armed_away'];
@@ -645,6 +801,14 @@ async function energyHistory({ step, energy, liveEnergy = true, rejectPower = fa
 }
 
 EXTRA['energy-monitor'] = {
+  'sums the meters that read and names the ones it left out': async () => {
+    const w = await run('energy-monitor', {
+      config: { meter: 'a', extraMeters: ['b'], showSparkline: false, warnAboveWatts: 100 },
+      devices: WIDGET_CASES['energy-monitor'].devices(),
+    });
+    await w.update('b', { availability: 'Offline' });
+    w.shows('120', 'without Server plug (Offline)', 'High draw');
+  },
   'shows no total of the other meters when the main meter is gone': async () => {
     const w = await run('energy-monitor', {
       config: { meter: 'a', extraMeters: ['b'], showSparkline: true },
@@ -655,14 +819,11 @@ EXTRA['energy-monitor'] = {
     w.hides('80', '120', '200', '230 V');
     assert.equal(w.all().find((n) => n.style.minHeight === '40px').style.display, 'none');
   },
-  'shows no total while a meter is missing from it': async () => {
+  'leaves out an extra meter that has no reading': async () => {
     const w = await start('energy-monitor');
-    await w.update('b', { availability: 'Offline' });
-    w.shows('Server plug: Offline', '—', '230 V');
-    w.hides('120', '200');
-    await w.update('b', { availability: 'Online', values: { 'outlet.power.power': undefined } });
-    w.shows('Server plug: No reading');
-    w.hides('120');
+    await w.update('b', { values: { 'outlet.power.power': undefined } });
+    w.shows('120', 'without Server plug (No reading)');
+    w.hides('200');
   },
   'draws a full day and shows the energy of the last 24 hours': async () => {
     const full = await energyHistory({ step: 120_000, energy: 'baseline' });
