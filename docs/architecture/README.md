@@ -84,8 +84,9 @@ is among its tokens and within its range, the viewer may control the device and 
 `light-group` sends a command only to the lights that can take it. Its brightness slider shows the average that those
 lights report.
 
-A control that moves at once, such as a slider or a setpoint, goes back to what the device reports when `act` rejects,
-and when no new value arrived within ten seconds, because `watch` calls only when something changed.
+A control that moves at once, such as a slider or a setpoint, keeps the wanted value while `act` is pending, also while
+the resident is being asked to confirm. It goes back to what the device reports when `act` rejects, and when `act` has
+resolved and no new value arrived within ten seconds, because `watch` calls only when something changed.
 
 When a value can live under two keys, the widget reads both and uses whichever the device reports: `energy-monitor`
 reads `sensor.power` and `outlet.power.power`, and `safety-board` reads `gasdetector.gasDetected` and

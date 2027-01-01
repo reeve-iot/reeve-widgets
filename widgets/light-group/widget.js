@@ -67,7 +67,7 @@
         var mine = ++sent;
         before = read();
         wanted = next;
-        arm();
+        clearTimeout(timer);
         render();
         send().then(function () {
           if (mine === sent && wanted !== null) arm();

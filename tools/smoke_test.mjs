@@ -152,7 +152,19 @@ function writable(target, key, kind) {
   return target;
 }
 
-const neverAnswered = (widget) => ({ ...widget, act: () => new Promise(() => {}) });
+function held() {
+  const pending = [];
+  return {
+    adapt: (widget) => ({
+      ...widget,
+      act: (action) => new Promise((resolve, reject) => {
+        pending.push({ answer: () => widget.act(action).then(resolve, reject), refuse: (message) => reject(new Error(message)) });
+      }),
+    }),
+    async answer() { for (const command of pending.splice(0)) command.answer(); await settle(); },
+    async refuse(message) { for (const command of pending.splice(0)) command.refuse(message); await settle(); },
+  };
+}
 const readyFirst = (widget) => ({
   ...widget,
   watch: (ref, listener) => widget.watch(ref, (snapshot) => { if (snapshot.status !== 'loading') listener(snapshot); }),
@@ -308,11 +320,25 @@ const CHECKS = {
     await w.clock.advance(1);
     spec.back(w);
   },
-  'a command that is never answered': async (id, spec) => {
-    const w = await start(id, { adapt: neverAnswered });
+  'a command that waits for its answer': async (id, spec) => {
+    const act = held();
+    const w = await start(id, { adapt: act.adapt });
     await spec.move(w);
+    await w.clock.advance(SETTLE_MS * 6);
     spec.moved(w);
-    await w.clock.advance(SETTLE_MS);
+    await act.answer();
+    await w.clock.advance(SETTLE_MS - 1);
+    spec.moved(w);
+    await w.clock.advance(1);
+    spec.back(w);
+  },
+  'a command refused after a long wait': async (id, spec) => {
+    const act = held();
+    const w = await start(id, { adapt: act.adapt });
+    await spec.move(w);
+    await w.clock.advance(SETTLE_MS * 6);
+    spec.moved(w);
+    await act.refuse('Not sent');
     spec.back(w);
   },
   'an offline device': async (id, spec) => {
@@ -370,7 +396,8 @@ const NEEDS = {
   'a command': 'command',
   'a refused command': 'move',
   'a command without a new value': 'back',
-  'a command that is never answered': 'back',
+  'a command that waits for its answer': 'back',
+  'a command refused after a long wait': 'back',
 };
 
 function counting() {

@@ -18,7 +18,8 @@ yet published.
 - A control that the device cannot serve is disabled.
 - `light-group` sends one brightness command per light, with the transition only to lights that support it, so a
   critical light asks for confirmation once. Its slider shows the brightness that the lights report.
-- A control that moved goes back when the command is refused or no new value arrives within ten seconds.
+- A control that moved goes back when the command is refused, or when no new value arrives within ten seconds after
+  the command was sent. It stays while a confirmation is open.
 - The widgets follow the light and dark theme of the dashboard.
 - `safety-board` shows "Clear", "Closed", "Dry" or "Locked" only when every sensor of that kind says so, names the
   device that does not, and shows the monitored room by name.

@@ -82,7 +82,8 @@ test fails it. It checks that every widget:
 - shows its one line where `window.reeve` is missing, and a configure hint with nothing bound;
 - renders its first values, also when the first snapshot is already ready, and a later change;
 - sends the expected command from its controls, and only on the second tap for the alarm;
-- puts a control back after a refused command, a command that brings no new value and a command that is never answered;
+- keeps a control where it was moved while a command waits for its answer, and puts it back after a refused command and
+  after a sent command that brings no new value;
 - shows a device that is offline, not reporting, missing or failed as such, without its old value, and a lost
   connection too;
 - disables its controls for an offline or deleted device and for a viewer who may not control it.

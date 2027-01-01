@@ -18,7 +18,8 @@ Fix: read the canonical dotted key (`sensor.power`, `cover.position`, `mediaplay
 
 ### A control jumps back after a few seconds
 
-Cause: the device reported no new value within ten seconds of the command, so the widget shows what it last reported.
+Cause: the device reported no new value within ten seconds after the command was sent, so the widget shows what it last
+reported.
 
 Fix: check that the device is reachable and that it applied the command.
 
