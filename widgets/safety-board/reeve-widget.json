@@ -1,12 +1,12 @@
 {
   "id": "safety-board",
   "name": "Home Safety Board",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "manifestFile": "widget.json",
   "bundleFiles": [
     "widget.js"
   ],
-  "checksum": "sha256:59e300fc6f3b19b68e707be4903b5f1b7df5504db6cffe7f779fbf0208792ffa",
+  "checksum": "sha256:63f85e0bb9d04aa3c6faf8bf263ca29a8c52924e6a983288655dde426f657374",
   "tags": [
     "security",
     "alarm",

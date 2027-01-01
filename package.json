@@ -1,0 +1,7 @@
+{
+  "name": "reeve-widgets",
+  "private": true,
+  "devDependencies": {
+    "@reeve-iot/widget-sdk": "1.20.0"
+  }
+}

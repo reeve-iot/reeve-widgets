@@ -1,12 +1,12 @@
 {
   "id": "light-group",
   "name": "Room Light Group",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "manifestFile": "widget.json",
   "bundleFiles": [
     "widget.js"
   ],
-  "checksum": "sha256:2e26bc5bf97d8e78565fa75213dce084ba9d87cadc4329a10bb10588d1961ffd",
+  "checksum": "sha256:1c5247e0192d58efa7a13e3eab32f6b59b96853012e7be7c47c4dd927feee846",
   "tags": [
     "lighting",
     "group",

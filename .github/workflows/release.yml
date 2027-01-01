@@ -30,6 +30,7 @@ jobs:
             exit 1
           fi
       - run: python3 tools/validate.py
+      - run: npm install --no-audit --no-fund
       - run: node tools/smoke_test.mjs
       - run: python3 tools/pack.py
       - name: Extract the release notes from CHANGELOG.md

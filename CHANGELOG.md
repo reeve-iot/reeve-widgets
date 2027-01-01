@@ -7,10 +7,27 @@ yet published.
 
 ## [Unreleased]
 
+### Changed
+
+- Every widget is 2.0.0 and uses the widget API in `window.reeve`. It needs a Reeve that provides Reeve SDK 1.20.0 or
+  later, and on an older one shows only "This widget needs a newer version of Reeve." Settings and bindings are
+  unchanged.
+- Devices are shown by their names.
+- A device that is loading, offline, not reporting, missing or failed to load, and a lost connection, are shown as such
+  instead of a value, and the controls are disabled. They are also disabled for a viewer who may not control the device.
+- A control that the device cannot serve is disabled.
+- `light-group` sends one brightness command per light, with the transition only to lights that support it, so a
+  critical light asks for confirmation once. Its slider shows the brightness that the lights report.
+- A control that moved goes back when the command is refused or no new value arrives within ten seconds.
+- The widgets follow the light and dark theme of the dashboard.
+- `safety-board` shows "Clear", "Closed", "Dry" or "Locked" only when every sensor of that kind says so, names the
+  device that does not, and shows the monitored room by name.
+- `energy-monitor` shows no total while one of its meters gives no reading.
+
 ### Fixed
 
-- `energy-monitor` 1.0.1: a failure while drawing the sparkline is logged and shows "History unavailable" instead of
-  an unhandled promise rejection.
+- `energy-monitor`: a failure while drawing the sparkline is logged and shows "History unavailable" instead of an
+  unhandled promise rejection.
 
 ## [1.0.0] - 2026-11-28
 

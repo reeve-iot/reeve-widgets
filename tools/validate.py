@@ -39,6 +39,11 @@ def safe_name(name: str) -> bool:
 
 
 def validate_content_manifest(widget: str, content: dict, bundle_files: list[str]) -> None:
+    floor = content.get("minSdkVersion")
+    if not (isinstance(floor, str) and SEMVER.match(floor)):
+        err(widget, f"{MANIFEST_FILE} 'minSdkVersion' must be a SemVer 2.0.0 version")
+    if "minBackendVersion" in content:
+        err(widget, f"{MANIFEST_FILE} 'minBackendVersion' may not stand beside 'minSdkVersion', remove it")
     for field in ("id", "version", "displayName", "entry"):
         if not content.get(field):
             err(widget, f"{MANIFEST_FILE} missing required '{field}'")

@@ -21,31 +21,33 @@ manifest. There is no server, framework or build step.
 
 | Part | Role |
 |---|---|
-| `widgets/<id>/widget.json` | The widget manifest: id, version, display name, author, category, entry file, config schema, data bindings, capabilities, minimum backend version, tags |
-| `widgets/<id>/widget.js` | The bundle. Plain JavaScript in one IIFE, using only `window.ReeveWidgetSDK` and the DOM |
+| `widgets/<id>/widget.json` | The widget manifest: id, version, display name, author, category, entry file, config schema, data bindings, capabilities, minimum SDK version, tags |
+| `widgets/<id>/widget.js` | The bundle. Plain JavaScript in one IIFE, using only `window.reeve` and the DOM |
 | `widgets/<id>/reeve-widget.json` | The generated manifest entry, published as the OCI config blob |
 | `tools/generate.py` | Writes `reeve-widget.json` for every widget |
 | `tools/validate.py` | Checks every widget against the Reeve widget contract |
-| `tools/smoke_test.mjs` | Runs every bundle against a mock SDK and a minimal DOM |
+| `tools/smoke_test.mjs` | Runs every bundle against the mock of the widget API and a minimal DOM |
 | `tools/pack.py` | Builds the deterministic layer tar of every widget |
 | `.github/workflows/ci.yml` | Runs the checks on every push to `main` and every pull request |
 | `.github/workflows/release.yml` | On a `vX.Y.Z` tag: runs the checks, pushes every widget version not yet on `ghcr.io`, creates the GitHub Release |
 
 ## Runtime model
 
-The dashboard serves a runtime page that loads the SDK and then every file listed in `bundleFiles`, in list order,
-as an inline script. The page runs in an iframe with `sandbox="allow-scripts"` and a content security policy that
-allows only those scripts and inline styles. A widget therefore cannot load images, fonts or other scripts, and it
-mounts into `<div id="root">`.
+The dashboard serves a runtime page that provides `window.reeve` and then loads every file listed in `bundleFiles`, in
+list order, as an inline script. The page runs in an iframe with `sandbox="allow-scripts"` and a content security
+policy that allows only those scripts and inline styles. A widget therefore cannot load images, fonts or other scripts,
+and it mounts into `<div id="root">`.
 
-The bundle reads its configuration in `onConfig`. The data-binding selections made in the dashboard are merged into
-that configuration by binding name, so a bound device id is `config[bindingName]`. The widget then calls `subscribe`
-for live values, `queryHistory` for history and `callAction` to control a device. The host checks every subscription
-and every action against the widget's `Device` and `DeviceList` bindings.
+The bundle calls `window.reeve.connect()` once. The data-binding selections made in the dashboard are merged into the
+configuration by binding name, so a bound device id is `widget.config[bindingName]`. The widget then calls `watch` for
+a device, `query` for history and `act` to control a device. The host checks every call against the widget's declared
+capabilities and its `Device` and `DeviceList` bindings.
 
-The host delivers each live value already typed by its canonical capability kind: a toggle is a boolean, a number is
-a number, and an enum or text value is a string token such as `disarmed` or `playing`. A rejected `callAction` or
-`queryHistory` rejects with the host's error message as a string.
+`watch` delivers a snapshot: `loading`, `ready`, `missing` or `failed`. A ready snapshot holds the device's name, room,
+availability, whether it is silent, whether the viewer may control it, its capabilities and its values by canonical
+key, and says whether the values are stale because the connection to Reeve is down. A value is typed by its capability:
+a toggle is a boolean, a number is a number, and an enum or text value is a string token such as `disarmed` or
+`playing`. A key without a value is absent. `act` and `query` reject with an `Error` whose message is text for people.
 
 ## Packaging
 
@@ -67,25 +69,34 @@ field but does not verify it; the layer digest is what protects the bundle.
 
 Every widget follows the rules below. `tools/validate.py` and `tools/smoke_test.mjs` check most of them.
 
-A widget uses canonical dotted keys for every `subscribe` and `callAction`, such as `light.brightness`,
-`cover.position`, `climate.targetTemperature` or `mediaplayer.state`, and never calls `callAction` with the literal
-key `action`. When a device has no canonical value for the key, the host falls back to the field of the same name
-in the device's raw payload. That payload differs between integrations and is not typed, so a vendor key such as
-`power` or `position` shows nothing on most devices and an untyped value on others.
+A widget uses canonical dotted keys, such as `light.brightness`, `cover.position`, `climate.targetTemperature` or
+`mediaplayer.state`. A vendor key such as `power` or `position` is not among a device's values.
 
-A widget subscribes to and controls only devices that come from its `Device` and `DeviceList` bindings. The host
-refuses every call on any other device, including an id typed into a `device-id` config field.
+A widget watches and controls only devices that come from its `Device` and `DeviceList` bindings. The host refuses
+every call on any other device, including an id typed into a `device-id` config field.
 
-Subscription callbacks ignore null and absent updates, so a missing value never blanks a good one. When a value can
-live under two keys, the widget subscribes to both and uses whichever the device reports: `energy-monitor` reads
-`sensor.power` and `outlet.power.power`, and `safety-board` reads `gasdetector.gasDetected` and `sensor.gasDetected`
-for gas and `sensor.occupancyDetected` and `sensor.presenceDetected` for presence.
+Where `window.reeve` is missing, a widget shows "This widget needs a newer version of Reeve." and does nothing else.
+
+A widget shows a device by its name. For a device that is loading, not found, failed to load, offline, not reporting,
+or whose values are stale, it says so instead of showing a value. A key without a value shows as "—" or as unknown,
+never as a value of its own. A control is enabled only when the device lists the capability as controllable, the value
+is among its tokens and within its range, the viewer may control the device and nothing above is wrong with it.
+`light-group` sends a command only to the lights that can take it. Its brightness slider shows the average that those
+lights report.
+
+A control that moves at once, such as a slider or a setpoint, goes back to what the device reports when `act` rejects,
+and when no new value arrived within ten seconds, because `watch` calls only when something changed.
+
+When a value can live under two keys, the widget reads both and uses whichever the device reports: `energy-monitor`
+reads `sensor.power` and `outlet.power.power`, and `safety-board` reads `gasdetector.gasDetected` and
+`sensor.gasDetected` for gas and `sensor.occupancyDetected` and `sensor.presenceDetected` for presence.
+`energy-monitor` shows no total while one of its meters gives no reading.
 
 Units follow the canonical contract. Canonical energy is in watt-hours, so a kWh display divides by 1000.
 
-A composite command is rejected as a whole when the device cannot control one of its parts. `light-group` writes
-brightness together with `light.transition` and, when that is rejected, writes the plain brightness so the change is
-not lost.
+A composite command is rejected as a whole when the device cannot control one of its parts. `light-group` therefore
+adds `light.transition` to a brightness command only for a light that lists it, so each change is one command per
+light, and a critical light asks once.
 
 Arming or disarming the alarm on `safety-board` takes two taps. The first tap turns the button into "Confirm Arm
 away?", "Confirm Arm home?" or "Confirm Disarm?" for three seconds, and only a second tap in that time sends the
@@ -94,15 +105,21 @@ command. The host adds its own confirmation for writes to critical capabilities.
 
 With nothing bound, a widget shows a hint to configure it and does not throw.
 
-A `Room` or `Scene` binding gives the widget an id and nothing more, because the SDK has no operation to list rooms
-or activate a scene. `safety-board` shows its bound room as a label.
+A widget declares `color-scheme: light dark` and colours with `light-dark()` or system colours, so it follows the
+dashboard's theme.
 
-`safety-board` keeps the latest value of each key from each bound sensor device. A tile shows the most severe state
-any device reports. From most to least severe: an alert such as "Smoke!" or "Unlocked", an informational state such as
-"Occupied" or "Locking…", a state that is not known, such as "Unknown" or a token the widget does not recognise, and
-a normal state such as "Clear" or "Locked". One lock that reports an unknown state therefore keeps the lock tile off
-"Locked". Between CO2 readings in the same band it shows the highest. A tile shows "Waiting…" until a device reports
-its key.
+A `Room` or `Scene` binding gives the widget an id and nothing more, because the API has no operation to read rooms
+or activate a scene. `safety-board` shows the name of its monitored room when one of its bound devices is in that
+room, and nothing otherwise.
+
+`safety-board` combines every bound sensor device. A tile shows the most severe state any device gives. From most to
+least severe: an alert such as "Smoke!" or "Unlocked", an informational state such as "Occupied" or "Locking…", a state
+that is not known, and a normal state such as "Clear" or "Locked". A device that is offline, not reporting, not found,
+of unknown availability or without a value counts as not known, so it keeps its tiles off the normal state. An alert
+that such a device reported last stays, marked "(last known)". Between CO2 readings in the same band it shows the
+highest. A tile that is not in a normal state names the device. A tile with no sensor says "No sensor". When a bound
+device could not be read at all, so that the board cannot tell which tiles it belongs to, the board names it and no
+tile shows a normal state.
 
 A widget directory holds only `widget.json`, `reeve-widget.json` and `.js` files, with flat names and each at most
 1 MiB.

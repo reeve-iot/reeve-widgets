@@ -2,7 +2,8 @@
 
 The official custom dashboard widgets for [Reeve](https://github.com/reeve-iot/reeve). Each widget is a small,
 framework-free JavaScript bundle that runs in a sandboxed iframe on the Reeve dashboard and talks to the host
-through the Widget SDK (`window.ReeveWidgetSDK`).
+through the widget API (`window.reeve`). They need a Reeve that provides Reeve SDK 1.20.0 or later. On an older
+Reeve each widget shows one line that says so.
 
 Documentation and the product overview: [reeve-iot.dev](https://reeve-iot.dev).
 
@@ -15,8 +16,11 @@ Documentation and the product overview: [reeve-iot.dev](https://reeve-iot.dev).
 | `covers-blinds` | `device-controls` | Position, open / stop / close and a position slider per cover. |
 | `safety-board` | `status` | Alarm panel with two-tap arm and disarm, and door lock, contact, presence, smoke, CO, gas, leak and CO2 tiles that show an alert when any bound device reports one. |
 
-The widgets also serve as worked examples for widget authors: between them they use every SDK method
-(`onConfig`, `subscribe`, `callAction`, `queryHistory`, `log`).
+A device is shown by its name. One that is offline, missing, not reporting or not readable is shown as such, without
+an old value, and its controls are disabled, as they are for a viewer who may not control it.
+
+The widgets also serve as worked examples for widget authors: between them they use every method of the API
+(`connect`, `watch`, `act`, `query`, `log`).
 
 ## Layout
 
@@ -28,18 +32,20 @@ widgets/<id>/
 tools/
   generate.py         writes every reeve-widget.json
   validate.py         checks every widget against the Reeve widget contract
-  smoke_test.mjs      runs every widget.js against a mock SDK and DOM
+  smoke_test.mjs      runs every widget.js against the mock of the widget API and a minimal DOM
   pack.py             builds dist/<id>-<version>.layer.tar, the layer that is published
 ```
 
 ## Quickstart
 
-You need Python 3 and Node.js (the version in [.nvmrc](.nvmrc)). Nothing else is installed.
+You need Python 3 and Node.js (the version in [.nvmrc](.nvmrc)). The tests need one development dependency,
+[`@reeve-iot/widget-sdk`](https://www.npmjs.com/package/@reeve-iot/widget-sdk); the widgets ship without any.
 
 ```bash
 python3 tools/generate.py      # regenerate every reeve-widget.json
 python3 tools/validate.py      # check manifests, checksums and bundle syntax
-node tools/smoke_test.mjs      # run every widget against a mock SDK
+npm install                    # the mock of the widget API, for the tests
+node tools/smoke_test.mjs      # run every widget against that mock
 python3 tools/pack.py          # build the layer tars into dist/
 ```
 
@@ -50,7 +56,7 @@ resource index, [reeve-iot/reeve-index](https://github.com/reeve-iot/reeve-index
 version to install. A Reeve host syncs that index, pulls the listed version of each widget and offers it in the
 widget gallery. A newer tag in the registry is not installed until the index lists it.
 
-The SDK, the sandbox and the manifest format are documented in the Reeve repository:
+The widget API, the sandbox and the manifest format are documented in the Reeve repository:
 [docs/reference/custom-widgets.md](https://github.com/reeve-iot/reeve/blob/main/docs/reference/custom-widgets.md).
 
 ## Documentation
