@@ -6,7 +6,7 @@
 - Node.js, the major version in [.nvmrc](.nvmrc).
 
 The tools use only the standard libraries of both, and there is no build step. The smoke test needs the mock of the
-widget API from the development dependency `@reeve-iot/widget-sdk`: run `npm install` once.
+widget API from the development dependency `@reeve-iot/widget-sdk`: run `npm ci` once.
 
 ## Building and testing
 
@@ -17,7 +17,7 @@ node tools/smoke_test.mjs      # run every widget against the mock of the widget
 python3 tools/pack.py          # build dist/<id>-<version>.layer.tar
 ```
 
-CI runs `npm install` and the same four commands, and fails when `generate.py` changes or adds a file. After any edit of a
+CI runs `npm ci` and the same four commands, and fails when `generate.py` changes or adds a file. After any edit of a
 `widget.json` or a `widget.js`, run `python3 tools/generate.py` and commit the regenerated `reeve-widget.json` with
 your change.
 

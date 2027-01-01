@@ -17,12 +17,12 @@ version a host installs.
 ```bash
 python3 tools/generate.py
 python3 tools/validate.py
-npm install
+npm ci
 node tools/smoke_test.mjs
 python3 tools/pack.py
 ```
 
-You need Python 3 and the Node.js version in `.nvmrc`. `npm install` adds the one development dependency, the mock of
+You need Python 3 and the Node.js version in `.nvmrc`. `npm ci` adds the one development dependency, the mock of
 the widget API. CI runs the same commands and fails when `generate.py` changes or adds a file.
 
 ## Rules to read before changing code

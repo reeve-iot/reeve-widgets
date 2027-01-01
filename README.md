@@ -44,7 +44,7 @@ You need Python 3 and Node.js (the version in [.nvmrc](.nvmrc)). The tests need 
 ```bash
 python3 tools/generate.py      # regenerate every reeve-widget.json
 python3 tools/validate.py      # check manifests, checksums and bundle syntax
-npm install                    # the mock of the widget API, for the tests
+npm ci                         # the mock of the widget API, for the tests
 node tools/smoke_test.mjs      # run every widget against that mock
 python3 tools/pack.py          # build the layer tars into dist/
 ```

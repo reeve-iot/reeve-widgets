@@ -123,7 +123,7 @@ It also checks single widgets:
 ## CI
 
 `.github/workflows/ci.yml` runs on every push to `main` and every pull request. It regenerates the manifest entries
-and fails when that changes or adds a file under `widgets/`, then runs `validate.py`, `npm install`, the smoke test and
+and fails when that changes or adds a file under `widgets/`, then runs `validate.py`, `npm ci`, the smoke test and
 `pack.py`.
 
 ## Publishing

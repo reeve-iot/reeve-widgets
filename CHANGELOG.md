@@ -5,7 +5,7 @@ All notable changes to the Reeve widgets are documented here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). A release tag publishes every widget version that is not
 yet published.
 
-## [Unreleased]
+## [2.0.0] - 2027-01-01
 
 ### Changed
 
@@ -51,4 +51,5 @@ yet published.
 - `safety-board` 1.0.0: alarm panel with two-tap arm and disarm, and door lock, contact, presence, smoke, CO, gas,
   leak and CO2 tiles that combine every bound sensor device and show an alert when any of them reports one.
 
+[2.0.0]: https://github.com/reeve-iot/reeve-widgets/releases/tag/v2.0.0
 [1.0.0]: https://github.com/reeve-iot/reeve-widgets/releases/tag/v1.0.0

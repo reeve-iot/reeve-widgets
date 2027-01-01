@@ -64,7 +64,7 @@ Fix: use one of the listed values in `widget.json`.
 Cause: a check of that widget's behaviour failed against the mock of the widget API. The line names the widget and the
 check.
 
-Fix: read that line. If `@reeve-iot/widget-sdk/testing` cannot be found, run `npm install`.
+Fix: read that line. If `@reeve-iot/widget-sdk/testing` cannot be found, run `npm ci`.
 
 ### A control is greyed out
 
