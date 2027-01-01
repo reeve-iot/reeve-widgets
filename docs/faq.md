@@ -2,26 +2,44 @@
 
 ## Known problems
 
-### A widget shows a dash or never updates
+### A widget says "This widget needs a newer version of Reeve."
 
-Cause: the widget subscribes to a vendor key (`power`, `position`, `media_title`, `volume`, `local_temperature`).
-The host reads the device's canonical state first. For a key with no canonical value it falls back to the field of
-the same name in the device's raw payload, which differs between integrations, so a vendor key shows nothing on most
-devices and an untyped value on others.
+Cause: the Reeve it runs on provides no `window.reeve`.
 
-Fix: subscribe with the canonical dotted key (`sensor.power`, `cover.position`, `mediaplayer.mediaTitle`,
-`mediaplayer.volume`, `climate.currentTemperature`).
+Fix: upgrade Reeve to a release that provides Reeve SDK 1.20.0 or later.
 
-### Every action and subscription on a device is denied
+### A widget shows a dash or never shows a value
+
+Cause: the device has no value for the key the widget reads. A vendor key (`power`, `position`, `media_title`,
+`volume`, `local_temperature`) is never among a device's values.
+
+Fix: read the canonical dotted key (`sensor.power`, `cover.position`, `mediaplayer.mediaTitle`, `mediaplayer.volume`,
+`climate.currentTemperature`).
+
+### A control jumps back after a few seconds
+
+Cause: the device reported no new value within ten seconds after the command was sent, so the widget shows what it last
+reported.
+
+Fix: check that the device is reachable and that it applied the command.
+
+### The safety board says "Unknown" on every tile
+
+Cause: a bound device is deleted or could not be read, or it is offline or not reporting and of unknown type. The board
+cannot tell which tiles it belongs to, and names it above the tiles.
+
+Fix: remove a deleted device from the widget's settings. Otherwise bring the device back online.
+
+### Every command and watch on a device is denied
 
 Cause: the device id came from a `device-id` field in `configSchema` instead of a `Device` or `DeviceList` data
 binding. The host allows calls only on devices bound to the widget.
 
-Fix: declare a data binding for the device and read its id from `config[bindingName]`.
+Fix: declare a data binding for the device and read its id from `widget.config[bindingName]`.
 
 ### CI fails with "A reeve-widget.json is out of date"
 
-Cause: `widget.json` or a bundle file changed without regenerating the manifest entry.
+Cause: `widget.json`, a widget's file or a file in `shared/` changed without regenerating the manifest entry.
 
 Fix: run `python3 tools/generate.py`, review the diff and commit it with the change. `validate.py` reports the same
 problem as "reeve-widget.json is out of date".
@@ -43,18 +61,17 @@ Fix: use one of the listed values in `widget.json`.
 
 ### The smoke test fails for one widget
 
-Cause: the bundle threw against the mock SDK, did not render a delivered value, did not call `subscribe`,
-`queryHistory` or `callAction` where its capabilities say it should, used a key that is not canonical, or threw with
-an empty config.
+Cause: a check of that widget's behaviour failed against the mock of the widget API. The line names the widget and the
+check.
 
-Fix: read the failing widget's line in the output. A widget must survive both a bound and an empty config.
+Fix: read that line. If `@reeve-iot/widget-sdk/testing` cannot be found, run `npm ci --ignore-scripts`.
 
-### A brightness change is lost on some lights
+### A control is greyed out
 
-Cause: canonical commands are atomic. If a light cannot control `light.transition`, a composite write of brightness
-plus transition is rejected as a whole.
+Cause: the device cannot do what the control does, for example a light without colour temperature or a player that takes
+no commands, or it is offline, not reporting or deleted, or you may not control it.
 
-Fix: write a plain brightness command when the composite write is rejected, as `light-group` does.
+Fix: check the device's capabilities and state on its own page, and your access to it.
 
 ### A kWh figure is off by a factor of 1000
 
@@ -108,14 +125,13 @@ Fix: make the package public in its package settings.
 
 ### Why does the safety board show one tile per sensor type, not per device?
 
-It is an overview board. Each tile combines every bound sensor device: it keeps the latest value from each device and
-shows the most severe one, so one device reporting smoke keeps the smoke tile on "Smoke!" while the others report
-clear.
+It is an overview board. Each tile combines every bound sensor device and shows the most severe state, so one device
+reporting smoke keeps the smoke tile on "Smoke!" while the others report clear.
 
 ### Why does a room binding only show an id?
 
-The SDK has no operation to list rooms or activate scenes, so a `Room` or `Scene` binding gives a widget the bound id
-and nothing more.
+The API has no operation to read rooms or activate scenes, so a `Room` or `Scene` binding gives a widget the bound id
+and nothing more. `safety-board` takes the room's name from a bound device in that room.
 
 ### Do I need to bump the version when I change a widget?
 

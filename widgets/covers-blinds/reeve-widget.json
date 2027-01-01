@@ -1,12 +1,13 @@
 {
   "id": "covers-blinds",
   "name": "Covers & Blinds Tile",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "manifestFile": "widget.json",
   "bundleFiles": [
+    "parts.js",
     "widget.js"
   ],
-  "checksum": "sha256:d52118892b4e04be1195b1751f4263f5caac0afbcf8d004ac21d1901bd306363",
+  "checksum": "sha256:c8dad7411f835dbe2aaeafb284bc3686ad0ec3f11ecaa052319056a663fed385",
   "tags": [
     "covers",
     "blinds",

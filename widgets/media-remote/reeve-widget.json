@@ -1,12 +1,13 @@
 {
   "id": "media-remote",
   "name": "Media Now-Playing Remote",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "manifestFile": "widget.json",
   "bundleFiles": [
+    "parts.js",
     "widget.js"
   ],
-  "checksum": "sha256:3518a931e87402585c207052859dcff7ce6411dac130178c97ef5c9f5ba209f3",
+  "checksum": "sha256:b74c63a95a976bb37bf3dc65fc64544b80b55b1f5a89b3bd1f6a7f84c4d5b487",
   "tags": [
     "media",
     "music",

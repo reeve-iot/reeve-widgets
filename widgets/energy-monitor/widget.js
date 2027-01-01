@@ -1,23 +1,16 @@
 (function () {
   'use strict';
-  var sdk = window.ReeveWidgetSDK;
-  var root = document.getElementById('root');
+  var parts = window.widgetParts;
+  var root = parts.root;
+  var { el, fmt, num, problemOf } = parts;
 
-  function el(tag, props, children) { var n = document.createElement(tag); if (props) Object.keys(props).forEach(function(k){ if (k === 'style') Object.assign(n.style, props[k]); else if (k === 'class') n.className = props[k]; else if (k.indexOf('on') === 0 && typeof props[k] === 'function') n.addEventListener(k.slice(2).toLowerCase(), props[k]); else if (k === 'text') n.textContent = props[k]; else n.setAttribute(k, props[k]); }); (children||[]).forEach(function(c){ n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); }); return n; }
-  function fmt(n, dp) { return (typeof n === 'number') ? n.toFixed(dp == null ? 0 : dp) : '—'; }
-
-  function num(v) { return (typeof v === 'number' && isFinite(v)) ? v : null; }
-
-  root.style.font = '13px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
-  root.style.padding = '12px';
-  root.style.color = '#1a1a1a';
-
-  var MUTED = '#6b7280';
+  var LINE = 'light-dark(#ced4da, #45474e)';
+  var MUTED = 'light-dark(#6b7280, #9ca3af)';
   var ACCENT = '#2563eb';
-  var AMBER = '#b45309';
+  var AMBER = 'light-dark(#b45309, #fbbf24)';
 
-  sdk.onConfig(function (config) {
-    config = config || {};
+  parts.connect(function (widget) {
+    var config = widget.config;
 
     var meterId = config.meter;
     var extra = Array.isArray(config.extraMeters) ? config.extraMeters : [];
@@ -33,20 +26,23 @@
 
     if (!meterId || typeof meterId !== 'string') {
       root.appendChild(el('div', { style: {
-        padding: '16px', border: '1px dashed #cbd5e1', borderRadius: '8px',
-        color: MUTED, textAlign: 'center', background: '#f8fafc'
+        padding: '16px', border: '1px dashed ' + LINE, borderRadius: '8px',
+        color: MUTED, textAlign: 'center'
       }}, [
-        el('div', { style: { fontWeight: '600', marginBottom: '4px', color: '#334155' },
+        el('div', { style: { fontWeight: '600', marginBottom: '4px', color: 'CanvasText' },
           text: 'Live Energy Monitor' }),
         el('div', { text: 'Configure this widget — bind a power meter device.' })
       ]));
-      sdk.log('info', 'energy-monitor: unbound (no meter), showing config hint');
+      widget.log('info', 'energy-monitor: unbound (no meter), showing config hint');
       return;
     }
 
-    var powerByMeter = {};
-    powerByMeter[meterId] = null;
-    extra.forEach(function (id) { if (id) powerByMeter[id] = null; });
+    var meters = {};
+    [meterId].concat(extra).forEach(function (id, i) {
+      if (id && typeof id === 'string' && !meters[id]) {
+        meters[id] = { name: 'Meter ' + (i + 1), problem: 'Loading…', watts: null };
+      }
+    });
 
     var wrap = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } });
 
@@ -55,7 +51,7 @@
       color: MUTED, fontWeight: '600'
     }, text: headerLabel }));
 
-    var valueText = el('span', { style: { fontSize: '40px', fontWeight: '700', lineHeight: '1', color: '#0f172a' }, text: '—' });
+    var valueText = el('span', { style: { fontSize: '40px', fontWeight: '700', lineHeight: '1', color: 'CanvasText' }, text: '—' });
     var unitText = el('span', { style: { fontSize: '16px', fontWeight: '600', color: MUTED, marginLeft: '6px' }, text: unit });
     var headline = el('div', { style: { display: 'flex', alignItems: 'baseline' } }, [valueText, unitText]);
     wrap.appendChild(headline);
@@ -65,11 +61,14 @@
     }, text: '' });
     wrap.appendChild(warnNote);
 
+    var gapNote = el('div', { style: { fontSize: '12px', color: MUTED, display: 'none' } });
+    wrap.appendChild(gapNote);
+
     var sparkSlot = el('div', { style: { minHeight: showSparkline ? '40px' : '0' } });
     if (showSparkline) wrap.appendChild(sparkSlot);
 
     function stat(label) {
-      var v = el('div', { style: { fontSize: '15px', fontWeight: '600', color: '#0f172a' }, text: '—' });
+      var v = el('div', { style: { fontSize: '15px', fontWeight: '600', color: 'CanvasText' }, text: '—' });
       var l = el('div', { style: { fontSize: '11px', color: MUTED, marginTop: '2px' }, text: label });
       var cell = el('div', { style: { flex: '1 1 0', minWidth: '0' } }, [v, l]);
       return { cell: cell, value: v, label: l };
@@ -78,61 +77,45 @@
     var sA = stat('Current');
     var sKwh = stat('Last 24h');
     var statRow = el('div', { style: {
-      display: 'flex', gap: '12px', paddingTop: '8px', borderTop: '1px solid #eef2f7'
+      display: 'flex', gap: '12px', paddingTop: '8px', borderTop: '1px solid ' + LINE
     } }, [sV.cell, sA.cell, sKwh.cell]);
     wrap.appendChild(statRow);
 
     root.appendChild(wrap);
 
     function renderHeadline() {
-      var total = 0, any = false;
-      Object.keys(powerByMeter).forEach(function (id) {
-        var w = powerByMeter[id];
-        if (typeof w === 'number') { total += w; any = true; }
+      var total = 0, loading = false, missing = [];
+      Object.keys(meters).forEach(function (id) {
+        var meter = meters[id];
+        if (meter.watts !== null) total += meter.watts;
+        else if (meter.problem === 'Loading…') loading = true;
+        else missing.push({ id: id, name: meter.name, why: meter.problem || 'No reading' });
       });
-      if (!any) { valueText.textContent = '—'; return; }
+      var shown = !loading && meters[meterId].watts !== null;
+      gapNote.textContent = missing.map(function (meter) {
+        return shown ? 'without ' + meter.name + ' (' + meter.why + ')' : meter.name + ': ' + meter.why;
+      }).join(' · ');
+      gapNote.style.display = missing.length ? 'block' : 'none';
 
-      var display = (unit === 'kW') ? total / 1000 : total;
-      var dp = (unit === 'kW') ? 2 : 0;
-      valueText.textContent = fmt(display, dp);
-
-      var hot = total > warnAbove;
-      valueText.style.color = hot ? AMBER : '#0f172a';
-      if (hot) {
-        warnNote.style.display = 'block';
-        warnNote.textContent = 'High draw — above ' + fmt(warnAbove, 0) + ' W';
-      } else {
-        warnNote.style.display = 'none';
-      }
+      var hot = shown && total > warnAbove;
+      valueText.style.color = hot ? AMBER : 'CanvasText';
+      warnNote.style.display = hot ? 'block' : 'none';
+      warnNote.textContent = hot ? 'High draw — above ' + fmt(warnAbove, 0) + ' W' : '';
+      valueText.textContent = !shown ? '—' : fmt(unit === 'kW' ? total / 1000 : total, unit === 'kW' ? 2 : 0);
     }
 
-    function subscribePower(id) {
-      function onPower(value) {
-        var w = num(value);
-        if (w == null) return;
-        powerByMeter[id] = w;
-        renderHeadline();
+    function reading(values, keys) {
+      for (var i = 0; i < keys.length; i++) {
+        var v = num(values[keys[i]]);
+        if (v !== null) return v;
       }
-      sdk.subscribe(id, 'sensor.power', onPower);
-      sdk.subscribe(id, 'outlet.power.power', onPower);
+      return null;
     }
 
-    subscribePower(meterId);
-    extra.forEach(function (id) {
-      if (!id || typeof id !== 'string') return;
-      subscribePower(id);
-    });
-
-    function subscribeStat(canonicalKeys, cell, dp, suffix, scale) {
-      function onValue(value) {
-        var v = num(value);
-        if (v == null) return;
-        cell.value.textContent = fmt(v * (scale || 1), dp) + suffix;
-      }
-      canonicalKeys.forEach(function (k) { sdk.subscribe(meterId, k, onValue); });
+    function renderStat(cell, value, dp, suffix) {
+      cell.value.textContent = value === null ? '—' : fmt(value, dp) + suffix;
     }
-    subscribeStat(['sensor.voltage', 'outlet.power.voltage'], sV, 0, ' V');
-    subscribeStat(['sensor.current', 'outlet.power.current'], sA, 2, ' A');
+
     var ENERGY_KEYS = ['sensor.energy', 'outlet.power.energy'];
     var POWER_KEYS = ['sensor.power', 'outlet.power.power'];
     var DAY_MS = 24 * 3600 * 1000;
@@ -158,26 +141,31 @@
       var samples = [];
       for (var i = 0; i < raw.length; i++) {
         var v = raw[i] ? num(raw[i].numericValue) : null;
-        var at = raw[i] ? new Date(raw[i].recordedAtUtc).getTime() : NaN;
-        if (v == null || !isFinite(at) || at < fromMs || at > toMs) continue;
+        var at = raw[i] ? new Date(raw[i].recordedAtUtc).getTime() : Number.NaN;
+        if (v == null || !Number.isFinite(at) || at < fromMs || at > toMs) continue;
         samples.push({ at: at, v: v });
       }
       return samples;
     }
 
+    function history(key, fromMs, toMs, limit) {
+      return widget.query({
+        kind: 'history', deviceId: meterId, key: key,
+        range: { fromUtc: new Date(fromMs).toISOString(), toUtc: new Date(toMs).toISOString(), limit: limit }
+      });
+    }
+
     function dayHistory(key) {
       var toMs = Date.now();
       var fromMs = toMs - DAY_MS;
-      return sdk.queryHistory(meterId, key, {
-        fromUtc: new Date(fromMs).toISOString(), toUtc: new Date(toMs).toISOString(), limit: HISTORY_LIMIT
-      }).then(function (res) {
+      return history(key, fromMs, toMs, HISTORY_LIMIT).then(function (res) {
         var samples = readSamples(res, fromMs, toMs);
         var oldestMs = toMs;
         for (var i = 0; i < samples.length; i++) if (samples[i].at < oldestMs) oldestMs = samples[i].at;
         var startMs = (oldestMs - fromMs < DAY_MS / SPARK_BUCKETS) ? fromMs : oldestMs;
         return { failed: false, samples: samples, startMs: startMs, toMs: toMs };
       }, function (err) {
-        sdk.log('warn', 'energy-monitor: history query failed for ' + key + ': ' + err);
+        widget.log('warn', 'energy-monitor: history query failed for ' + key + ': ' + err.message);
         return { failed: true, samples: [], startMs: toMs, toMs: toMs };
       });
     }
@@ -186,16 +174,14 @@
       var nowMs = Date.now();
       var sinceMs = nowMs - BASELINE_LOOKBACK_MS;
       var beforeMs = nowMs - DAY_MS;
-      return sdk.queryHistory(meterId, key, {
-        fromUtc: new Date(sinceMs).toISOString(), toUtc: new Date(beforeMs).toISOString(), limit: 1
-      }).then(function (res) {
+      return history(key, sinceMs, beforeMs, 1).then(function (res) {
         var samples = readSamples(res, sinceMs, beforeMs);
         var newest = null;
         for (var i = 0; i < samples.length; i++) if (!newest || samples[i].at > newest.at) newest = samples[i];
         counterBefore[key] = newest ? newest.v : null;
         renderEnergy();
       }, function (err) {
-        sdk.log('warn', 'energy-monitor: energy baseline query failed for ' + key + ': ' + err);
+        widget.log('warn', 'energy-monitor: energy baseline query failed for ' + key + ': ' + err.message);
       });
     }
 
@@ -216,16 +202,36 @@
       counterAtDayStart(key);
     }
 
-    ENERGY_KEYS.forEach(function (key) {
-      sdk.subscribe(meterId, key, function (value) {
-        var wh = num(value);
-        if (wh == null) return;
-        var first = counterNow[key] == null;
-        counterNow[key] = wh;
-        renderEnergy();
-        if (first) trackCounterBaseline(key);
+    var tracked = {};
+
+    Object.keys(meters).forEach(function (id) {
+      widget.watch({ kind: 'device', id: id }, function (snapshot) {
+        var meter = meters[id];
+        meter.problem = problemOf(snapshot);
+        if (snapshot.status === 'ready') meter.name = snapshot.value.name;
+        if (snapshot.status === 'failed') widget.log('warn', meter.name + ': ' + snapshot.message);
+        var values = meter.problem ? {} : snapshot.value.values;
+        meter.watts = reading(values, POWER_KEYS);
+        renderHeadline();
+        if (id === meterId) {
+          sparkSlot.style.display = snapshot.status === 'missing' ? 'none' : 'block';
+          renderStats(values);
+        }
       });
     });
+
+    function renderStats(values) {
+      renderStat(sV, reading(values, ['sensor.voltage', 'outlet.power.voltage']), 0, ' V');
+      renderStat(sA, reading(values, ['sensor.current', 'outlet.power.current']), 2, ' A');
+      ENERGY_KEYS.forEach(function (key) {
+        counterNow[key] = num(values[key]);
+        if (counterNow[key] !== null && !tracked[key]) {
+          tracked[key] = true;
+          trackCounterBaseline(key);
+        }
+      });
+      renderEnergy();
+    }
 
     function downsample(samples, fromMs, toMs) {
       var width = Math.max(1, toMs - fromMs) / SPARK_BUCKETS;
@@ -253,7 +259,7 @@
         }
         renderSparkline(sparkSlot, downsample(best.samples, best.startMs, best.toMs), spanLabel(best.startMs, best.toMs));
       }).catch(function (err) {
-        sdk.log('error', 'energy-monitor: sparkline render failed: ' + err);
+        widget.log('error', 'energy-monitor: sparkline render failed: ' + err);
         renderSparklineNote(sparkSlot, 'History unavailable');
       });
     }
@@ -317,7 +323,7 @@
       slot.appendChild(caption);
     }
 
-    sdk.log('info', 'energy-monitor: ' + meterId + ' initialized (' +
+    widget.log('info', 'energy-monitor initialized (' +
       (extra.length ? extra.length + ' extra meter(s), ' : '') + 'unit=' + unit + ')');
   });
 })();

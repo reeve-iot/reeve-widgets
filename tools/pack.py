@@ -7,7 +7,7 @@ import pathlib
 import sys
 import tarfile
 
-from generate import ENTRY_MANIFEST, MANIFEST_FILE, ROOT, widget_dirs
+from generate import ENTRY_MANIFEST, MANIFEST_FILE, ROOT, bundle_source, widget_dirs
 
 DIST_DIR = ROOT / "dist"
 
@@ -33,7 +33,7 @@ def pack_widget(widget_dir: pathlib.Path) -> pathlib.Path:
     out = DIST_DIR / f"{entry['id']}-{entry['version']}.layer.tar"
     with tarfile.open(out, "w", format=tarfile.USTAR_FORMAT) as tar:
         for name in names:
-            src = widget_dir / name
+            src = bundle_source(widget_dir, name)
             if not src.is_file():
                 raise SystemExit(f"{entry['id']}: '{name}' not found at {src}")
             tar.addfile(*member(name, src.read_bytes()))

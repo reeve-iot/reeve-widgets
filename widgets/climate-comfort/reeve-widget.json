@@ -1,12 +1,13 @@
 {
   "id": "climate-comfort",
   "name": "Climate Comfort Card",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "manifestFile": "widget.json",
   "bundleFiles": [
+    "parts.js",
     "widget.js"
   ],
-  "checksum": "sha256:db0e97a3de41ea2ee11a121ad8cd786bebd0786c3654b292f0eccb856eab9712",
+  "checksum": "sha256:2e28b1cd6797246d2149ed233d06937b0504d0788e76f0da4065dfba3cfc8a65",
   "tags": [
     "climate",
     "thermostat",

@@ -1,6 +1,6 @@
 {
   "id": "covers-blinds",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "displayName": "Covers & Blinds Tile",
   "author": "Reeve",
   "description": "Group cover control: a live position bar, open / stop / close buttons and a position slider for every bound cover.",
@@ -30,7 +30,7 @@
     "realtime",
     "action-execute"
   ],
-  "minBackendVersion": "1.0.0",
+  "minSdkVersion": "1.20.0",
   "tags": [
     "covers",
     "blinds",

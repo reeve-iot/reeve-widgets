@@ -1,22 +1,19 @@
 (function () {
   'use strict';
-  var sdk = window.ReeveWidgetSDK;
-  var root = document.getElementById('root');
-
-  function el(tag, props, children) { var n = document.createElement(tag); if (props) Object.keys(props).forEach(function(k){ if (k === 'style') Object.assign(n.style, props[k]); else if (k === 'class') n.className = props[k]; else if (k.indexOf('on') === 0 && typeof props[k] === 'function') n.addEventListener(k.slice(2).toLowerCase(), props[k]); else if (k === 'text') n.textContent = props[k]; else n.setAttribute(k, props[k]); }); (children||[]).forEach(function(c){ n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); }); return n; }
-  function fmt(n, dp) { return (typeof n === 'number') ? n.toFixed(dp == null ? 0 : dp) : '—'; }
+  var parts = window.widgetParts;
+  var root = parts.root;
+  var { el, fmt, problemOf, can, setEnabled, onRelease, optimistic } = parts;
 
   function toPosition(v) {
-    if (typeof v !== 'number' || !isFinite(v)) return null;
+    if (typeof v !== 'number' || !Number.isFinite(v)) return null;
     return Math.max(0, Math.min(100, v));
   }
 
-  root.style.font = '13px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
-  root.style.padding = '12px';
-  root.style.color = '#1a1a1a';
+  var MUTED = 'light-dark(#6b7280, #a9adb5)';
+  var LINE = 'light-dark(#e5e7eb, #45474e)';
 
-  sdk.onConfig(function (config) {
-    config = config || {};
+  parts.connect(function (widget) {
+    var config = widget.config;
 
     var ids = Array.isArray(config.covers) ? config.covers : [];
 
@@ -24,14 +21,14 @@
 
     if (!ids.length) {
       root.appendChild(el('div', {
-        style: { color: '#6b7280', lineHeight: '1.4' }
+        style: { color: MUTED, lineHeight: '1.4' }
       }, ['Configure this widget — bind one or more covers to the "covers" list.']));
-      sdk.log('info', 'covers-blinds: no covers bound');
+      widget.log('info', 'covers-blinds: no covers bound');
       return;
     }
 
     var defaultPos = Number(config.defaultPosition);
-    if (isNaN(defaultPos)) defaultPos = 50;
+    if (Number.isNaN(defaultPos)) defaultPos = 50;
     if (defaultPos < 0) defaultPos = 0;
     if (defaultPos > 100) defaultPos = 100;
 
@@ -42,40 +39,26 @@
     var list = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '12px' } });
     root.appendChild(list);
 
-    function sendState(id, token) {
-      sdk.callAction(id, 'cover.state', token)['catch'](function (e) {
-        sdk.log('error', 'covers-blinds: cover.state ' + token + ' failed for ' + id + ': ' + e);
-      });
-    }
-
-    function sendPosition(id, pct) {
-      sdk.callAction(id, 'cover.position', pct)['catch'](function (e) {
-        sdk.log('error', 'covers-blinds: cover.position ' + pct + ' failed for ' + id + ': ' + e);
-      });
-    }
-
     ids.forEach(function (id, idx) {
+      var name = 'Cover ' + (idx + 1);
       var livePos = null;
+      var dragging = false;
 
       var row = el('div', {
         style: {
-          border: '1px solid #e5e7eb',
+          border: '1px solid ' + LINE,
           borderRadius: '8px',
           padding: '10px'
         }
       });
 
-      var shortId = (typeof id === 'string' && id.length > 8) ? (id.slice(0, 8) + '…') : String(id);
-      var titleRow = el('div', {
-        style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '8px' }
-      });
-      titleRow.appendChild(el('div', {
-        style: { fontWeight: '600' }
-      }, ['Cover ' + (idx + 1)]));
-      titleRow.appendChild(el('div', {
-        style: { fontSize: '11px', color: '#9ca3af' }
-      }, [shortId]));
-      row.appendChild(titleRow);
+      var nameText = el('div', {
+        style: { fontWeight: '600', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
+      }, [name]);
+      var stateText = el('div', { style: { fontSize: '11px', color: MUTED, flex: '0 0 auto' } }, ['Loading…']);
+      row.appendChild(el('div', {
+        style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px', marginBottom: '8px' }
+      }, [nameText, stateText]));
 
       var fill = el('div', {
         style: {
@@ -90,7 +73,7 @@
         style: {
           position: 'relative',
           height: '10px',
-          background: '#f1f5f9',
+          background: 'light-dark(#f1f5f9, #33363d)',
           borderRadius: '5px',
           overflow: 'hidden',
           marginBottom: '4px'
@@ -99,9 +82,21 @@
       row.appendChild(track);
 
       var posLabel = el('div', {
-        style: { fontSize: '11px', color: '#6b7280', marginBottom: '8px' }
+        style: { fontSize: '11px', color: MUTED, marginBottom: '8px' }
       }, ['Position: —']);
       row.appendChild(posLabel);
+
+      function send(key, value) {
+        var values = {};
+        values[key] = value;
+        return widget.act({ kind: 'deviceCommand', deviceId: id, values: values });
+      }
+
+      function failed(key, value) {
+        return function (err) {
+          widget.log('error', 'covers-blinds: ' + key + ' ' + value + ' failed for ' + name + ': ' + err.message);
+        };
+      }
 
       function btn(label, token, bg) {
         return el('button', {
@@ -117,17 +112,17 @@
             borderRadius: '6px',
             cursor: 'pointer'
           },
-          onClick: function () { sendState(id, token); }
+          onClick: function () { send('cover.state', token)['catch'](failed('cover.state', token)); }
         }, [label]);
       }
-      var btnRow = el('div', {
-        style: { display: 'flex', gap: '6px', marginBottom: '10px' }
-      }, [
+      var buttons = [
         btn('Open', 'open', '#16a34a'),
         btn('Stop', 'stop', '#6b7280'),
         btn('Close', 'close', '#dc2626')
-      ]);
-      row.appendChild(btnRow);
+      ];
+      row.appendChild(el('div', {
+        style: { display: 'flex', gap: '6px', marginBottom: '10px' }
+      }, buttons));
 
       var slider = el('input', {
         type: 'range',
@@ -137,25 +132,48 @@
         value: String(defaultPos),
         style: { width: '100%', cursor: 'pointer', accentColor: '#2563eb' }
       });
+
+      var position = optimistic(function () { return livePos; }, renderSlider);
+
+      function renderSlider() {
+        var shown = position.value();
+        if (!dragging) slider.value = String(shown === null ? defaultPos : Math.round(shown));
+      }
+
+      slider.addEventListener('input', function () { dragging = true; });
+      function letGo() {
+        dragging = false;
+        renderSlider();
+      }
+      onRelease(slider, letGo);
       slider.addEventListener('change', function () {
+        if (slider.disabled) { letGo(); return; }
+        dragging = false;
         var pct = Number(slider.value);
-        sendPosition(id, pct);
+        position.move(pct, function () { return send('cover.position', pct); }, failed('cover.position', pct));
       });
-      var sliderWrap = el('div', { style: { marginTop: '2px' } }, [slider]);
-      row.appendChild(sliderWrap);
+      row.appendChild(el('div', { style: { marginTop: '2px' } }, [slider]));
 
       list.appendChild(row);
 
-      sdk.subscribe(id, 'cover.position', function (value) {
-        var pos = toPosition(value);
-        if (pos == null) return;
-        livePos = pos;
-        fill.style.width = pos + '%';
-        posLabel.textContent = 'Position: ' + fmt(pos) + '%';
-        if (document.activeElement !== slider) { slider.value = String(Math.round(pos)); }
+      widget.watch({ kind: 'device', id: id }, function (snapshot) {
+        var device = snapshot.status === 'ready' ? snapshot.value : null;
+        var problem = problemOf(snapshot);
+        if (device) name = device.name;
+        if (snapshot.status === 'failed') widget.log('warn', name + ': ' + snapshot.message);
+        livePos = problem ? null : toPosition(device.values['cover.position']);
+        nameText.textContent = name;
+        stateText.textContent = problem || (device.canControl ? '' : 'View only');
+        fill.style.width = (livePos === null ? 0 : livePos) + '%';
+        posLabel.textContent = 'Position: ' + (livePos === null ? '—' : fmt(livePos) + '%');
+        ['open', 'stop', 'close'].forEach(function (token, i) {
+          setEnabled(buttons[i], !problem && can(device, 'cover.state', token));
+        });
+        setEnabled(slider, !problem && can(device, 'cover.position'));
+        renderSlider();
       });
     });
 
-    sdk.log('info', 'covers-blinds initialized (' + ids.length + ' cover(s))');
+    widget.log('info', 'covers-blinds initialized (' + ids.length + ' cover(s))');
   });
 })();

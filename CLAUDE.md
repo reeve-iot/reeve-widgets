@@ -17,20 +17,24 @@ version a host installs.
 ```bash
 python3 tools/generate.py
 python3 tools/validate.py
+npm ci --ignore-scripts
 node tools/smoke_test.mjs
 python3 tools/pack.py
 ```
 
-You need Python 3 and the Node.js version in `.nvmrc`; there is nothing to install. CI runs the same commands and
-fails when `generate.py` changes or adds a file.
+You need Python 3 and the Node.js version in `.nvmrc`. `npm ci --ignore-scripts` adds the one
+development dependency, the mock of the widget API. CI runs the same commands and fails when `generate.py` changes or adds a file.
 
 ## Rules to read before changing code
 
-- After any edit of a `widget.json` or `widget.js`, run `python3 tools/generate.py` and commit the regenerated
-  `reeve-widget.json`. Never edit it by hand.
+- After any edit of a `widget.json`, a `widget.js` or a file in `shared/`, run `python3 tools/generate.py` and commit
+  the regenerated `reeve-widget.json` files. Never edit them by hand.
+- Code that several widgets need lives once in `shared/parts.js`, which the tools put into every bundle before the
+  widget's own file. A change there changes every widget.
 - Bump `version` in `widget.json` for a change that should reach users. A published version is never pushed again.
-- A widget is one IIFE in plain JavaScript that uses only the DOM and `window.ReeveWidgetSDK`: no framework, no
-  dependency, no build step.
+- A widget is one IIFE in plain JavaScript that uses only the DOM and `window.reeve`: no framework, no dependency,
+  no build step.
+- A widget shows no old or harmless value for a device that is offline, missing, not reporting or not readable.
 - A widget never throws when nothing is bound, and a safety-critical action needs an inline two-step confirmation that
   the smoke test covers.
 - Keep a widget's id, its directory name, stable: it names the OCI artifact `ghcr.io/reeve-iot/reeve-widgets/<id>`
@@ -62,7 +66,7 @@ Never claim a build or a test passed without the output that shows it. If you co
 
 A test proves behaviour, never a value: assert what the code does, not that a constant holds its literal or that a
 file contains a line. Never write a test that reads source or project files and matches a pattern. The smoke test runs
-every widget against a mock SDK and DOM; extend it when a widget gains behaviour. No fixed sleeps and no wall-clock
+every widget against the mock of the widget API and a minimal DOM; extend it when a widget gains behaviour. No fixed sleeps and no wall-clock
 assertions; use fake time or an awaited signal.
 
 ## Documentation
@@ -74,7 +78,7 @@ notes or scratch files.
 
 ## Pull requests
 
-Open a pull request against `main` when the branch is finished and the four commands above pass, and push follow-up
+Open a pull request against `main` when the branch is finished and the commands above pass, and push follow-up
 commits rather than force-pushing during review. Leave the Claude Code session link out of pull request descriptions,
 comments and reviews, and end a description written by Claude with:
 

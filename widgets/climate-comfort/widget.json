@@ -1,6 +1,6 @@
 {
   "id": "climate-comfort",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "displayName": "Climate Comfort Card",
   "author": "Reeve",
   "description": "Thermostat card showing current temperature and humidity, a big setpoint ring with +/- controls, and a Heat / Cool / Auto / Off segmented mode switch for a single climate device.",
@@ -52,7 +52,7 @@
     "realtime",
     "action-execute"
   ],
-  "minBackendVersion": "1.0.0",
+  "minSdkVersion": "1.20.0",
   "tags": [
     "climate",
     "thermostat",

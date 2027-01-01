@@ -12,6 +12,7 @@ from generate import (
     ENTRY_MANIFEST,
     MANIFEST_FILE,
     WidgetError,
+    bundle_source,
     generate_entry,
     render_entry,
     widget_dirs,
@@ -39,6 +40,11 @@ def safe_name(name: str) -> bool:
 
 
 def validate_content_manifest(widget: str, content: dict, bundle_files: list[str]) -> None:
+    floor = content.get("minSdkVersion")
+    if not (isinstance(floor, str) and SEMVER.match(floor)):
+        err(widget, f"{MANIFEST_FILE} 'minSdkVersion' must be a SemVer 2.0.0 version")
+    if "minBackendVersion" in content:
+        err(widget, f"{MANIFEST_FILE} 'minBackendVersion' may not stand beside 'minSdkVersion', remove it")
     for field in ("id", "version", "displayName", "entry"):
         if not content.get(field):
             err(widget, f"{MANIFEST_FILE} missing required '{field}'")
@@ -95,7 +101,7 @@ def validate_entry_manifest(widget: str, entry: dict, content: dict, widget_dir:
         if not isinstance(name, str) or not safe_name(name):
             err(widget, f"unsafe or non-flat file name '{name}'")
             continue
-        f = widget_dir / name
+        f = bundle_source(widget_dir, name)
         if not f.is_file():
             err(widget, f"referenced file '{name}' does not exist")
         elif f.stat().st_size > MAX_FILE_BYTES:
@@ -114,9 +120,9 @@ def validate_drift(widget: str, widget_dir: pathlib.Path, current: str) -> None:
 
 def node_check(widget: str, widget_dir: pathlib.Path, bundle: list[str], node: str) -> None:
     for name in bundle:
-        if not isinstance(name, str) or not name.endswith(".js") or not (widget_dir / name).is_file():
+        if not isinstance(name, str) or not name.endswith(".js") or not bundle_source(widget_dir, name).is_file():
             continue
-        res = subprocess.run([node, "--check", str(widget_dir / name)], capture_output=True, text=True)
+        res = subprocess.run([node, "--check", str(bundle_source(widget_dir, name))], capture_output=True, text=True)
         if res.returncode != 0:
             err(widget, f"node --check failed on '{name}': {res.stderr.strip()}")
 

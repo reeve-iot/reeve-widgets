@@ -1,12 +1,13 @@
 {
   "id": "energy-monitor",
   "name": "Live Energy Monitor",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "manifestFile": "widget.json",
   "bundleFiles": [
+    "parts.js",
     "widget.js"
   ],
-  "checksum": "sha256:33eabd4edbefb8be88a5905111b38cbb6ac2eae4eb04bb40550a0ede028eee3f",
+  "checksum": "sha256:99031065e3888e8f6b84123f141b40a9a6ea1fdc790f0892f9e11c42bf998e75",
   "tags": [
     "energy",
     "power",

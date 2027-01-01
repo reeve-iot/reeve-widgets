@@ -7,7 +7,7 @@ and reach a Reeve host.
 
 - Python 3 and Node.js (the major version in [.nvmrc](../../.nvmrc)) to generate, check and pack the widgets. The
   tools use only the standard libraries of both.
-- Reeve 1.0.0 or later to run them.
+- A Reeve that provides Reeve SDK 1.20.0 or later to run them.
 
 ## Widget manifest (`widget.json`)
 
@@ -22,11 +22,12 @@ Reeve requires only `id`, `version` and `displayName`. `tools/validate.py` also 
 | `author` | optional | optional | Author shown in the gallery |
 | `description` | optional | optional | Gallery text |
 | `category` | optional | optional | Gallery category. `validate.py` accepts `charts`, `device-controls`, `energy`, `presence`, `status` and `other` |
-| `entry` | optional | required | The main bundle file, `widget.js`. It must be one of the bundle files |
+| `entry` | optional | required | The main bundle file, `widget.js`. It must be one of the files in the widget directory |
 | `configSchema` | optional | optional | JSON Schema (draft 7) of the per-instance settings. The root must be `"type": "object"`. The host renders a form from it, with pickers for the formats `device-id`, `room-id`, `color` and `duration` (seconds) |
 | `dataBindings` | optional | required | Array of `{ name, type, required, capability? }`. `type` is one of `Device`, `DeviceList`, `Room`, `UtilityMeter`, `Scene`, `Number`, `String`. The selection is merged into the config as `config[name]`; a `DeviceList` selection is an array of device ids |
-| `capabilities` | optional | required, non-empty | Subset of `realtime`, `history-query`, `action-execute`. The host does not enforce it; the smoke test uses it to decide what a widget must call |
-| `minBackendVersion` | optional | optional | Lowest Reeve version the widget supports. The gallery marks a widget that needs a newer host |
+| `capabilities` | optional | required, non-empty | Subset of `realtime`, `history-query`, `action-execute`. The host refuses `watch`, `query` or `act` without the matching capability |
+| `minSdkVersion` | optional | required | Lowest Reeve SDK version the widget needs. It gives the widget `window.reeve`. A Reeve that checks it refuses to install or update to the widget when its SDK is older or of another major version. An older Reeve does not, see [Upgrading](#upgrading) |
+| `minBackendVersion` | optional | refused | May not stand beside `minSdkVersion` |
 | `tags` | optional | optional | Gallery tags. When absent, the generated entry uses the category |
 
 The `capability` of a `Device` or `DeviceList` binding limits the device picker to devices that expose that canonical
@@ -38,19 +39,21 @@ without `capability` offers every device.
 
 ### Manifest entry (`reeve-widget.json`)
 
-`tools/generate.py` writes this file from `widget.json` and the directory contents. Never edit it by hand.
+`tools/generate.py` writes this file from `widget.json` and the contents of the widget directory and `shared/`. Never
+edit it by hand.
 
 | Field | Value |
 |---|---|
 | `id`, `version` | Copied from `widget.json` |
 | `name` | `displayName` from `widget.json` |
 | `manifestFile` | `widget.json` |
-| `bundleFiles` | Every `.js` file in the widget directory, sorted by name |
-| `checksum` | `sha256:` and the sha256 of the bundle files in `bundleFiles` order. Reeve requires the field but does not verify it |
+| `bundleFiles` | Every `.js` file in `shared/`, then every `.js` file in the widget directory, each group sorted by name. Reeve runs them in this order |
+| `checksum` | `sha256:` and the sha256 of the bundle files in `bundleFiles` order. Reeve verifies it when it syncs the widget |
 | `tags`, `author`, `description` | Copied from `widget.json` when present |
 
-A widget directory may hold only `widget.json`, `reeve-widget.json` and `.js` files. `generate.py` refuses any other
-file, because the host runs every bundle file as a script.
+A widget directory may hold only `widget.json`, `reeve-widget.json` and `.js` files, and `shared/` only `.js` files.
+`generate.py` refuses any other file, because the host runs every bundle file as a script, and a widget file with the
+name of a shared one.
 
 ## Validation
 
@@ -62,7 +65,8 @@ In `widget.json` it checks:
 - the file is valid JSON with the fields `validate.py` requires;
 - the id equals the directory name and the version is SemVer without build metadata;
 - the category, capabilities and binding types are in their allowed sets;
-- `configSchema` has an object root, and `entry` is one of the bundle files.
+- `minSdkVersion` is SemVer, and `minBackendVersion` is absent;
+- `configSchema` has an object root, and `entry` is one of the bundle files that `reeve-widget.json` lists.
 
 In `reeve-widget.json` it checks:
 
@@ -73,28 +77,42 @@ In `reeve-widget.json` it checks:
 
 Across all widgets it checks that widget ids are unique.
 
-`node tools/smoke_test.mjs` runs each `widget.js` in a `node:vm` sandbox against a minimal DOM and a mock SDK that
-delivers typed canonical values asynchronously and rejects failed actions with a string, as the real SDK does. It
-checks that every widget:
+`node tools/smoke_test.mjs` loads each widget's files in the order of `bundleFiles`, freshly for every run, against a
+minimal DOM, fake timers and `createMockReeve` from `@reeve-iot/widget-sdk/testing`, which refuses what Reeve refuses.
+A widget without a case in the test fails it. It checks that every widget:
 
-- registers `onConfig`, does not throw on a bound config or on an empty one, and calls `sdk.log()`;
-- calls `subscribe` if it declares `realtime`, only with canonical keys the test knows, and calls `queryHistory` if it
-  declares `history-query`;
-- renders the delivered values, for example "Disarmed" and "800 ppm" on `safety-board` and "All Off" on
-  `light-group` when the lights report on;
-- calls `callAction` from its controls if it declares `action-execute`, only with controllable canonical keys and
-  never with a literal `action` key.
+- shows its one line where `window.reeve` is missing, and a configure hint with nothing bound;
+- renders its first values, also when the first snapshot is already ready, and a later change;
+- sends the expected command from its controls, and only on the second tap for the alarm;
+- keeps a control where it was moved while a command waits for its answer, and puts it back after a refused command and
+  after a sent command that brings no new value;
+- shows a device that is offline, not reporting, missing or failed as such, without its old value, and a lost
+  connection too;
+- disables its controls for an offline or deleted device and for a viewer who may not control it;
+- leaves `color-scheme` as Reeve set it, in both themes, and does not cover the dashboard card with a background of its own.
 
 It also checks single widgets:
 
-- `safety-board` sends an alarm command only on the second tap;
-- `safety-board` keeps a smoke tile on "Smoke!" when a second device reports no smoke, and clears it once every
-  device reports no smoke;
-- `light-group` writes a plain brightness after each rejected brightness plus transition write;
-- `energy-monitor` ignores a null `outlet.power.*` update next to a live `sensor.power` value;
+- every slider follows the device again after a drag that ends where it began, and sends nothing once disabled;
+- quick presses on `climate-comfort` and on the volume buttons of `media-remote` lose no step;
+- `safety-board` does not read a faulty or worn out detector as clear, and names a sensor that stopped reporting beside
+  an informational reading;
+- `light-group` keeps the brightness within each light's range, and the active "Off" of `climate-comfort` has a contrast
+  of at least 4.5;
+- `safety-board` never shows a normal state for a sensor without a value, offline, silent, of unknown availability or
+  never found, keeps an alert another sensor does not share, and keeps the lock tile off "Locked" while one lock is
+  unknown;
+- `safety-board` places a device that was offline at load by its type, and asks for the widget settings only for a
+  missing device;
+- every widget with controls disables what the device cannot do;
+- `light-group` sends one brightness command per light, with a fade only where the light has one, sends nothing more
+  after a declined one, follows the reported brightness, and leaves an offline light out of a command;
+- `energy-monitor` shows no total of the other meters when the main meter is gone;
+- `climate-comfort` and `media-remote` show no value that was not reported;
+- `energy-monitor` leaves out an extra meter that gives no reading and names it, with the high-draw warning kept;
 - `energy-monitor` sends one history request per power key, for the last 24 hours with a limit of 1000, and none for
-  an energy key before it delivers a live value. Once it does, the widget sends one request for that key, for the
-  newest sample that is between 24 hours and 8 days old, and repeats it every 15 minutes;
+  an energy key before it has a live value. Once it does, the widget sends one request for that key, for the newest
+  sample that is between 24 hours and 8 days old, and repeats it every 15 minutes;
 - `energy-monitor` draws 48 points and captions them "Last 24h" when the samples cover the whole day, says "Last 2h"
   when the 1000 returned samples cover only the last 2 hours, and shows "History unavailable" when the request is
   rejected;
@@ -107,7 +125,8 @@ It also checks single widgets:
 ## CI
 
 `.github/workflows/ci.yml` runs on every push to `main` and every pull request. It regenerates the manifest entries
-and fails when that changes or adds a file under `widgets/`, then runs `validate.py`, the smoke test and `pack.py`.
+and fails when that changes or adds a file under `widgets/`, then runs `validate.py`, `npm ci --ignore-scripts`, the
+smoke test and `pack.py`.
 
 ## Publishing
 
@@ -131,6 +150,9 @@ A new package on `ghcr.io` starts private. Make each widget package public once,
 without credentials.
 
 ## Upgrading
+
+An older Reeve without the SDK check does not refuse a 2.0.0 widget. It offers the update, installs it, and every
+such widget then shows only "This widget needs a newer version of Reeve." until Reeve is updated.
 
 A new widget version is a new OCI tag. A host offers it after the index lists it and the next sync of the index has
 run. Installed widgets keep running their installed copy until an administrator updates them from the Installed
